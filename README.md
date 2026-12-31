@@ -18,9 +18,10 @@ Once installed, it works with no signal.
 ## How it picks a dose
 
 1. AUC of 400 to 600
-2. Trough of 10 to 20 mcg/mL, as close to 10 to 15 as possible
-3. q8h, q12h or q24h before q18h or q36h
-4. 10 to 20 mg/kg actual weight
+2. Trough of 10 to 20 mcg/mL
+3. q8h, q12h or q24h before q6h, q18h or q36h
+4. Trough closest to 10 to 15 mcg/mL
+5. 10 to 20 mg/kg actual weight
 
 The dose list ranks every dose with an AUC of 400 to 600 and a trough of 10 to 20 this way, across all intervals, and shows the best 5 in order. If none does, it shows the closest one and says so.
 

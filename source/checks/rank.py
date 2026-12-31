@@ -10,7 +10,7 @@ def ranked(k,vd,kg,keep=0):
         for d in range(250,2501,250):
             a,tr=pred(d,T,k,vd)
             if not 400-1e-6<=a<=600+1e-6: continue
-            x=round(tr+1e-9,1);y=round(d/kg+1e-9,1);rough=T in(18,36)
-            # trough 10-20, distance from 10-15, awkward interval, distance from 10-20 mg/kg, not the current interval, distance from an AUC of 500, longer interval
-            c.append(((not 10<=x<=20,off(x,10,15),rough,off(y,10,20),keep!=0 and T!=keep,round(abs(a-500)+25*rough,6),-T),d,T))
+            x=round(tr+1e-9,1);y=round(d/kg+1e-9,1);rough=T in(6,18,36);ok=10<=x<=20
+            # trough 10-20, less preferred interval, distance from 10-15, distance from 10-20 mg/kg, not the current interval, distance from an AUC of 500, longer interval
+            c.append(((not ok,rough and ok,off(x,10,15),rough,off(y,10,20),keep!=0 and T!=keep,round(abs(a-500),6),-T),d,T))
     return sorted(c)

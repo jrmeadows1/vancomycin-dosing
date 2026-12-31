@@ -22,13 +22,14 @@ const trOff=t=>{t=Math.round(t*10)/10;return t<10?10-t:t>15?t-15:0};
 /* a trough the dose list accepts: 10 to 20, at the one decimal shown on screen */
 const trOk=t=>{t=Math.round(t*10)/10;return t>=10&&t<=20};
 /* Every dose at every interval, best first. AUC of 400 to 600 comes first, then a trough of 10 to 20,
-   then the trough closest to 10 to 15, then q8h, q12h or q24h over q18h or q36h, whose clock times change from day to day,
-   then a dose of 10 to 20 mg/kg.
-   Ties go to the current interval (keep), then the AUC closest to 500, with q18h and q36h 25 points behind,
-   then the longer interval. */
+   then q8h, q12h or q24h over q6h, q18h or q36h, then the trough closest to 10 to 15, then a dose of 10 to 20 mg/kg.
+   Ties go to the current interval (keep), then the AUC closest to 500, then the longer interval.
+   If no trough lands in 10 to 20, the closest trough comes before the interval. */
 function regimens({k,vd,kg,step=250,keep}){
-  const cl=k*vd,max=down(CAP,step),out=[],odd=r=>r.tau===18||r.tau===36,near500=r=>Math.abs(r.auc-GOAL)+(odd(r)?25:0);
-  const at=(d,tau)=>predict(d,tau,autoInf(d),k,vd),cmp=(a,b)=>{const g=trOk(b.tr)-trOk(a.tr)||trOff(a.tr)-trOff(b.tr),w=kg?wtOff(a.mg/kg)-wtOff(b.mg/kg):0,q=odd(a)-odd(b);return Math.abs(g)>1e-6?g:q?q:Math.abs(w)>1e-6?w:(b.tau===keep)-(a.tau===keep)||near500(a)-near500(b)||b.tau-a.tau};
+  const cl=k*vd,max=down(CAP,step),out=[],odd=r=>![8,12,24].includes(r.tau),near500=r=>Math.abs(r.auc-GOAL);
+  const at=(d,tau)=>predict(d,tau,autoInf(d),k,vd),cmp=(a,b)=>{
+    const ok=trOk(a.tr),g=trOk(b.tr)-ok,q=odd(a)-odd(b),r=trOff(a.tr)-trOff(b.tr),w=kg?wtOff(a.mg/kg)-wtOff(b.mg/kg):0;
+    return g||(ok&&q)||(Math.abs(r)>1e-6?r:q)||(Math.abs(w)>1e-6?w:0)||(b.tau===keep)-(a.tau===keep)||near500(a)-near500(b)||b.tau-a.tau};
   for(const tau of TAUS){const u=cl*tau/24;for(let d=Math.max(step,Math.ceil(400*u/step-1e-9)*step);d<=Math.min(max,600*u+1e-9);d+=step)out.push(at(d,tau))}
   if(out.length){out.sort(cmp);out.best=out[0];return out}
   /* nothing lands in range: closest AUC at each interval */

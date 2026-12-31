@@ -125,7 +125,7 @@ function chooser({k,vd,ped,kg,step=250,cur,now,keep,slow}){
 }
 /* the steps every regimen shares */
 const regMath=(p,ch,kg,r=ch.r)=>[
-  row('Interval',`q${r.tau}h`,'',ch.mine?'Your choice':ch.kept?'The current dose, kept because its AUC is at goal':'AUC of 400 to 600, with the trough closest to 10 to 15, then q8h, q12h or q24h, then 10 to 20 mg/kg'),
+  row('Interval',`q${r.tau}h`,'',ch.mine?'Your choice':ch.kept?'The current dose, kept because its AUC is at goal':'AUC of 400 to 600 and trough of 10 to 20, then q8h, q12h or q24h, then the trough closest to 10 to 15, then 10 to 20 mg/kg'),
   row('Dose for an AUC of 500',mg(p.tdd*r.tau/24),`${fr('daily dose × '+TAU,'24')} = ${fr(`${num(p.tdd)} × ${r.tau}`,'24')}`,`Using ${mg(r.mg)}${kg?`, ${d1(r.mg/kg)} mg/kg`:''}, over ${hr(r.t)}`),
   row('AUC of the chosen regimen',num(r.auc),`${fr('dose given per day','Cl')} = ${fr(num(r.day),d2(p.cl))}`),
   ...(r.from?[row('Peak and trough on this dose',`${d1(r.pk)} and ${d1(r.tr)}`,'',r.from==='Measured'?'The true peak and trough above':'From the trough and the k above')]:[
