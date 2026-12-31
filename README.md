@@ -38,4 +38,6 @@ The version number is at the bottom of **About**. When there is a newer version,
 
 To report a problem, tell the person who shared the app with you and include the version number. If you have a GitHub account, you can also open an issue at https://github.com/jrmeadows1/vancomycin-dosing/issues. Leave out anything that could identify a patient.
 
+The source files, tests and steps for making changes are in the [source](source) folder.
+
 The Inter font inside the app is used under the SIL Open Font License (see OFL.txt).

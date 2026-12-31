@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vancomycin Dosing</title>
+<meta name="claude:search" content="Vancomycin dosing calculator for a pharmacist's phone. Pick a tab (start, first dose, steady state, peds), enter the numbers, and the dose with its AUC, peak and trough updates in a bar that stays in view. Below it: regimens to compare, and an expandable section with every equation and the numbers filled in. White cards on a soft background under a deep blue header. Also: vanc AUC calculator, two-level kinetics, PK dosing tool.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%230a4767%22/%3E%3Cpath%20d%3D%22M104%20384C116%20290%20140%20180%20176%20138C222%20236%20300%20314%20416%20340V384Z%22%20fill%3D%22%234aa3cc%22/%3E%3Cpath%20d%3D%22M104%20384C116%20290%20140%20180%20176%20138C222%20236%20300%20314%20416%20340%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2230%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<meta name="color-scheme" content="light dark">
+<!--HEAD-->
+<style>/*FONTS*/</style>
+<style>
+/* The dark colors are written twice, once for a phone set to dark and once for a viewer's own choice.
+   light-dark() would be shorter, but older iPhones ignore it, which leaves the dose white on white. */
+:root{color-scheme:light;
+--page:#edf2f5;--card:#fff;--field:#e8eff4;--ink:#141a21;--mute:#56616e;--line:#dde3e9;
+--act:#0b5a82;--onact:#fff;--pick:#e2f0f7;--pickink:#0a3f5c;--bar:#0a4767;
+--warn:#fff0d6;--wink:#4a2d00;--onwink:#fff;--wline:#f0d7a8;--bad:#a8152a;--late:#8a4b00;--focus:#2f86d6;--eq:#2c3a47;
+--lift:0 1px 2px rgba(16,50,72,.07),0 4px 14px rgba(16,50,72,.05);
+--barm:#bfdcea;--ok:#9be8c9;--amber:#ffd073;--hot:#ffb3a8;--side:max(16px,calc(50vw - 500px));
+--math:"STIX Two Text","Times New Roman",Times,serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+--page:#0d1216;--card:#171e25;--field:#27323d;--ink:#edf1f5;--mute:#a3afbc;--line:#2c353f;
+--act:#7cc4e8;--onact:#12171d;--pick:#17394b;--pickink:#cfe8f5;--bar:#0b4362;
+--warn:#38290f;--wink:#ffdca6;--onwink:#2a1d05;--wline:#55411c;--bad:#ff9c90;--late:#ffd073;--focus:#9fd4f5;--eq:#cdd8e2;
+--lift:none}}
+:root[data-theme=dark]{color-scheme:dark;
+--page:#0d1216;--card:#171e25;--field:#27323d;--ink:#edf1f5;--mute:#a3afbc;--line:#2c353f;
+--act:#7cc4e8;--onact:#12171d;--pick:#17394b;--pickink:#cfe8f5;--bar:#0b4362;
+--warn:#38290f;--wink:#ffdca6;--onwink:#2a1d05;--wline:#55411c;--bad:#ff9c90;--late:#ffd073;--focus:#9fd4f5;--eq:#cdd8e2;
+--lift:none}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul{list-style:none}
+h2{font-size:18px;line-height:1.25;font-weight:650;letter-spacing:-.01em}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 14px;border:0;border-radius:10px;background:var(--field);font-weight:600;cursor:pointer;touch-action:manipulation;line-height:1.2}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* title, tabs and answer read as one blue block. The 1px shadows close hairline gaps between them. */
+.top,.tabs{background:var(--bar);color:#fff;box-shadow:0 1px 0 var(--bar)}
+.top{display:flex;align-items:center;gap:4px;padding:9px var(--side) 4px}
+.top h1{flex:1;font-size:clamp(15px,4.6vw,20px);font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.top button{font-size:clamp(14px,3.85vw,15px);background:none;color:var(--barm);padding-inline:clamp(6px,2.3vw,10px);white-space:nowrap}
+.top button:last-child{margin-right:calc(-1*clamp(6px,2.3vw,10px))}
+.tabs{display:grid;grid-template-columns:repeat(4,auto);gap:4px;padding:0 max(12px,calc(50vw - 504px)) 6px}
+.tabs a{display:grid;place-items:center;min-height:44px;padding:0 4px;border-radius:10px;color:var(--barm);text-decoration:none;font-size:clamp(14px,3.9vw,16px);font-weight:550;white-space:nowrap}
+.tabs a[aria-current]{color:#fff;background:rgba(255,255,255,.15);font-weight:650}
+.top :focus-visible,.tabs :focus-visible,#ans :focus-visible{outline-color:#fff}
+</style>
+<header class="top"><h1>Vancomycin Dosing</h1><button id="open-about" type="button">About</button><button id="clear" type="button">New patient</button></header>
+<nav class="tabs" aria-label="Task"><a href="#start">Start</a><a href="#first-dose">First dose</a><a href="#steady-state">Steady state</a><a href="#pediatric">Peds</a></nav>
+
+<style>
+#ans dd,.reg,.led b,.f input{font-variant-numeric:tabular-nums}
+/* data-n is how many rows a finished answer has, so the form doesn't jump when the answer appears */
+#ans{position:sticky;top:0;z-index:3;background:var(--bar);color:#fff;padding:9px var(--side) 15px;min-height:82px;display:grid;align-content:space-between;gap:2px}
+#ans[data-n="2"]{min-height:116px}#ans[data-n="3"]{min-height:141px}
+#ans p{display:flex;align-items:baseline;gap:0 10px;flex-wrap:wrap}
+#ans .lab{font-size:15px;color:var(--barm);min-width:2.7em}
+#ans b{font-size:clamp(27px,8vw,33px);line-height:1.12;font-weight:650;letter-spacing:-.025em}
+#ans .long b{font-size:clamp(18px,6vw,26px);line-height:1.25;letter-spacing:-.02em}
+#ans .sm b{font-size:19px;letter-spacing:-.005em}
+#ans em{font-style:normal;font-weight:600}
+#ans .q{color:var(--barm);font-size:17px;margin-block:auto}
+#ans .st{font-size:15px;color:var(--barm);gap:0 14px}#ans .st strong{color:#fff;font-weight:600}
+#ans [data-s=ok] em{color:var(--ok)}#ans [data-s=low] em{color:var(--amber)}#ans [data-s=high] em{color:var(--hot)}
+#ans .cells{display:grid;grid-template-columns:1.5fr 1.15fr 1fr .85fr;gap:8px;margin-top:6px}
+#ans .two{grid-template-columns:1.5fr 1fr}
+#ans dt{font-size:14px;line-height:1.25;color:var(--barm);white-space:nowrap}
+#ans dd{font-size:21px;line-height:1.2;font-weight:650}
+#ans .idle{opacity:.6}
+#ans button{position:relative;display:inline-flex;align-items:center;gap:5px;min-height:0;margin-left:auto;padding:3px 11px 3px 9px;border-radius:99px;background:none;color:var(--amber);font-size:16px;box-shadow:inset 0 0 0 1.5px var(--amber)}
+#ans button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#ans button::after{content:"";position:absolute;inset:-11px -10px}
+#back{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px var(--side);background:var(--warn);color:var(--wink);font-size:15px;font-weight:550}
+#back div{display:flex;gap:8px}
+#back button{background:var(--wink);color:var(--onwink);font-size:15px}
+#back #keep{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+@media (max-height:500px){#ans,#ans[data-n]{padding-block:7px 9px;min-height:0}#ans b{font-size:22px}#ans .long b{font-size:18px}#ans .sm b{font-size:16px}#ans .cells{margin-top:2px}#ans dt{font-size:13px}#ans dd{font-size:17px;line-height:1.1}}
+</style>
+<div id="ans" aria-live="polite"></div>
+<div id="back" role="status" hidden><span></span><div><button id="fresh" type="button">New patient</button><button id="keep" type="button">Keep them</button></div></div>
+
+<style>
+/* the form: white cards, filled boxes, no outlines until a box is in use */
+.task{max-width:1032px;margin:auto}
+.form{padding:14px 12px 0;display:grid;gap:12px;align-content:start}
+.grp{background:var(--card);border-radius:16px;padding:14px 14px 15px;box-shadow:var(--lift)}
+.grp h3{font-size:16px;line-height:1.3;font-weight:650;margin-bottom:8px}
+.g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 8px;align-items:start}
+.g>*{grid-column:span 2}.g>.w,.g>.lv{grid-column:1/-1}.g>.h{grid-column:span 3}
+.lv{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,.92fr) minmax(0,1fr);gap:8px}
+.f label,.f legend{display:block;font-size:14px;line-height:1.25;font-weight:500;color:var(--mute);margin-bottom:4px;padding:0;white-space:nowrap}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}.row label{margin:0}
+.in{position:relative}
+.f input:not([type=radio]),.f select{width:100%;height:48px;border:1px solid transparent;border-radius:10px;background-color:var(--field);padding:0 11px;font-size:17px;font-weight:550}
+.f select{-webkit-appearance:none;appearance:none;padding:0 24px 0 10px;font-size:16px;letter-spacing:-.01em;background-repeat:no-repeat;background-position:right 8px center;background-size:12px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.500 1.500 6 6l4.500-4.500' fill='none' stroke='%236d8596' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.f input:not([type=radio]):focus,.f select:focus{border-color:var(--act);outline:2px solid var(--act);outline-offset:0}
+.f input[aria-invalid=true]{border:2px solid var(--bad)}
+.f input::placeholder{color:var(--mute);opacity:.6;font-weight:400}
+.in span{position:absolute;right:10px;top:0;line-height:48px;font-size:14px;color:var(--mute);pointer-events:none}
+.f .err{display:block;font-size:14px;line-height:1.3;color:var(--bad);font-weight:500;margin-top:3px}
+.unit{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:5px}
+fieldset{border:0;margin:0;padding:0}
+.seg{display:flex;background:var(--field);border-radius:11px;padding:2px}
+.seg label{flex:1 1 auto;margin:0;position:relative;color:inherit}
+.seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;text-align:center;min-height:44px;padding:3px 4px;border-radius:9px;font-size:clamp(14px,3.85vw,15px);line-height:1.2;font-weight:550;color:var(--ink);white-space:normal}
+.seg input:checked+span{background:var(--act);color:var(--onact);font-weight:650}
+.seg input:focus-visible+span{outline:3px solid var(--focus);outline-offset:1px}
+.gap{align-self:center;padding-top:18px;font-size:14px;line-height:1.3;color:var(--mute)}
+.gap b{color:var(--late);font-weight:650}.gap.err{color:var(--bad);font-weight:550}
+.ex{background:var(--warn);color:var(--wink);border-radius:14px;padding:11px 15px;font-size:15px}
+.ex.info{background:var(--pick);color:var(--pickink)}
+.try{justify-self:start;margin-left:4px;padding-inline:0;color:var(--act);background:none;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+
+#undo,#upd{position:fixed;z-index:4;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:420px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:14px;background:var(--ink);color:var(--page);font-size:15px;box-shadow:0 6px 24px rgba(5,12,18,.3)}
+.room{padding-bottom:84px}
+#undo button,#upd button{background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+/* results */
+.notes{padding:10px 14px 0}.notes li{font-size:14px;line-height:1.4;color:var(--mute)}.notes li+li{margin-top:5px}
+.out{padding:0 12px 36px}
+.out section{background:var(--card);border-radius:16px;margin-top:12px;padding:15px 14px 8px;box-shadow:var(--lift)}
+.out a{color:var(--act)}
+.warns{background:var(--warn);color:var(--wink);border-radius:14px;margin-top:12px;padding:4px 15px}
+.warns li{padding:7px 0;font-size:15px;line-height:1.4}.warns li+li{border-top:1px solid var(--wline)}
+/* the table and the dose controls under it make one card */
+.out [data-o=t] section{border-radius:16px 16px 0 0;box-shadow:none}
+.adj{display:grid;grid-template-columns:minmax(144px,1.6fr) minmax(70px,.85fr) minmax(84px,1fr);gap:8px;background:var(--card);margin-top:-1px;padding:11px 14px 15px;border-radius:0 0 16px 16px}
+.adj select{padding:0 22px 0 10px;background-position:right 7px center;background-size:11px}
+.reg{table-layout:fixed;width:100%;border-collapse:collapse;font-size:16px;margin-top:6px}
+.reg th,.reg td{padding:0;text-align:right;white-space:nowrap}
+.reg th{font-size:14px;font-weight:500;color:var(--mute);padding:2px 0 5px}.reg td{height:44px}
+.reg th:first-child,.reg td:first-child{text-align:left}
+.reg th:first-child{width:40%;padding-left:10px}.reg th:last-child{width:18.5%}
+.reg th:last-child,.reg td:last-child{padding-right:10px}
+.reg td:first-child>span{padding-left:10px}
+.reg button{width:100%;text-align:left;background:none;padding:0 0 0 10px;color:var(--act);font-weight:600}
+.reg tr[data-on] td{background:var(--pick);font-weight:650}.reg tr[data-on] td:not(:last-child){box-shadow:1px 0 0 var(--pick)}.reg tr[data-on] button{color:inherit;font-weight:700}
+.reg tr[data-on] td:first-child{border-radius:10px 0 0 10px}.reg tr[data-on] td:last-child{border-radius:0 10px 10px 0}
+.reg tr[data-now] td:not(.off){color:var(--mute)}
+.reg .off{color:var(--bad);font-weight:650}
+.step{display:grid;grid-template-columns:minmax(44px,46px) minmax(44px,1fr) minmax(44px,46px);align-items:center;height:48px;border-radius:10px;background:var(--field)}
+.step button{padding:0;background:none;font-size:23px;font-weight:500;color:var(--act)}.step button:disabled{opacity:.35;cursor:default}
+.adj .step input{height:100%;padding:0;text-align:center;background:none;font-weight:650}
+@media (max-width:420px){.reg{font-size:15px}.reg th{font-size:13px}.reg th:last-child,.reg td:last-child{padding-right:8px}.reg th:first-child,.reg td:first-child>span,.reg button{padding-left:8px}}
+@media (max-width:380px){.form,.out{padding-inline:10px}.grp{padding-inline:12px}.form .f input:not([type=radio]){padding-inline:9px}.in span{right:8px;font-size:13px}
+.out [data-o=t] section{padding-inline:7px}.out [data-o=t] h2{padding-left:6px}.adj{padding-inline:12px;gap:6px}.reg th:first-child{width:41.5%}#ans .cells{gap:6px}}
+@media (max-width:350px){:root{--side:12px}.top h1{font-size:14px}#ans b{font-size:25px}.g>*{grid-column:span 3}.lv{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);row-gap:0}.lv .gap{grid-column:1/-1;padding-top:4px}.row{grid-template-columns:1fr;gap:0}.row label{margin-bottom:4px}
+.adj{grid-template-columns:1fr 1fr}.adj>div:first-child{grid-column:1/-1}.unit{grid-template-columns:minmax(0,1fr) 60px}.reg .mg{display:none}.reg th:first-child{width:33.5%}.reg th:last-child{width:20.5%}.reg tr[data-now] td:first-child{white-space:normal;line-height:1.15}.reg tr[data-now] span{display:block}#ans dt{font-size:13px}#ans dd{font-size:19px}#ans .cells:not(.two){grid-template-columns:1.45fr 1.2fr 1fr .9fr}}
+/* rows of name, value and working */
+.led{margin-top:4px}
+.led li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;padding:9px 0}
+.led li+li{border-top:1px solid var(--line)}
+.led b{font-weight:650;text-align:right;white-space:nowrap}
+.led .m,.led .s{grid-column:1/-1}
+.led .m{font-family:var(--math);font-size:18px;line-height:1.55;color:var(--eq)}
+.led .s{font-size:15px;line-height:1.35;color:var(--mute)}
+.led sup,.led sub,summary sub{font-size:.72em;line-height:0}.led sub{vertical-align:-.25em}
+.fr{display:inline-grid;text-align:center;vertical-align:middle;line-height:1.25;margin:2px 1px}
+.fr>span:first-child{border-bottom:1.2px solid currentColor;padding:0 4px 1px}.fr>span:last-child{padding:2px 4px 0}
+.math{margin-bottom:-4px}
+.math summary{list-style:none;cursor:pointer;position:relative;padding:0 34px 12px 0;touch-action:manipulation}
+.math summary::-webkit-details-marker{display:none}
+.math summary b{display:block;font-size:18px;line-height:1.25;font-weight:650;letter-spacing:-.01em}
+.math summary span{display:block;margin-top:3px;font-size:15px;line-height:1.4;color:var(--mute)}
+.math summary::after{content:"";position:absolute;right:7px;top:4px;width:9px;height:9px;border:solid var(--act);border-width:0 2.4px 2.4px 0;transform:rotate(45deg)}
+.math[open] summary::after{transform:rotate(225deg);top:9px}
+@media (min-width:860px){.task{display:grid;grid-template-columns:minmax(0,410px) minmax(0,1fr);gap:14px;align-items:start}.out{padding-left:0;padding-top:2px}}
+</style>
+<main id="tasks"></main>
+<!--UPDATE--><div id="undo" role="status" hidden><span>Entries cleared</span><button type="button">Undo</button></div>
+
+<style>
+dialog{border:0;padding:0;width:min(640px,100vw);max-width:100vw;max-height:92vh;max-height:92svh;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--card);color:var(--ink)}
+dialog:not([open]){display:none}
+dialog::backdrop{background:rgba(5,12,18,.55)}
+dialog>div{padding:16px 20px 30px}
+dialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.mark svg{display:block;width:44px;height:44px;border-radius:10px}
+dialog h2{flex:1;margin:0 12px;font-size:21px}dialog h3{font-size:17px;font-weight:650;margin:18px 0 6px}
+dialog ul{padding-left:20px;display:grid;gap:7px;list-style:disc}
+@media (min-width:700px){dialog{margin:auto;border-radius:18px}}
+</style>
+<dialog id="about" aria-labelledby="about-h"><div>
+  <header><span class="mark"><svg aria-hidden="true" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0a4767"/><path d="M104 384C116 290 140 180 176 138C222 236 300 314 416 340V384Z" fill="#4aa3cc"/><path d="M104 384C116 290 140 180 176 138C222 236 300 314 416 340" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h2 id="about-h">About the math</h2><button id="close-about" type="button">Close</button></header>
+<!--INSTALL-->  <p>The equations, dose tables and goals come from the vancomycin section of the UK HealthCare Clinical Pharmacokinetics Service and Anticoagulation Guidelines, September 2020. This app covers only the dosing math. It is not a UK HealthCare product. It doesn't replace your hospital's protocol or your judgment.</p>
+  <h3>How doses are chosen</h3>
+  <ul>
+    <li><b>Suggested regimen:</b> the app finds the doses with an AUC of 400 to 600 at q6h, q8h, q12h, q18h, q24h and q36h. It then picks the trough closest to 10 to 15 mcg/mL. If several qualify, it uses q18h or q36h only when q8h, q12h and q24h don't. It then prefers a maintenance dose of 10 to 20 mg/kg actual weight. On Steady state, ties go to the current interval. Other ties go to the AUC closest to 500.</li>
+    <li><b>Rounding:</b> adult doses go to the nearest 250 mg.</li>
+    <li><b>Peak and trough:</b> predictions account for the infusion time. The UK HealthCare guidelines do that for children, but treat adult doses as a bolus, which reads about 5 to 10% higher. The dose a patient is already on shows the measured values.</li>
+    <li><b>Infusion time:</b> 1 hour per 1,000 mg, and never under 1 hour.</li>
+    <li><b>High CrCl:</b> held at 120 mL/min when estimating k.</li>
+    <li><b>Per-dose cap:</b> 2,500 mg for loading and maintenance doses, at every age. This is lower than the usual loading maximum of 3,000 mg.</li>
+    <li><b>Unusual k:</b> the app warns when measured k is more than twice, or less than half, what CrCl predicts. It gives no dose when the levels work out to a half-life or Vd that isn't possible.</li>
+    <li><b>Daily dose:</b> no limit. The app shows a warning over 4,500 mg a day.</li>
+    <li><b>Loading dose:</b> without obesity, 25 to 30 mg/kg is also held to 1,500 mg up to 60 kg.</li>
+    <li><b>Obesity:</b> maintenance doses use the same 0.7 L/kg and creatinine-based clearance as everyone else. The clearance equation the 2020 national guideline cites for obesity (Crass 2018) usually gives a lower dose, more so above a BMI of 40. Studies disagree on which is closer. The First dose tab replaces both with the patient's measured k and Vd.</li>
+  </ul>
+  <h3>Limits of the math</h3>
+  <ul>
+    <li><b>Trough only:</b> this isn't in the UK HealthCare guidelines, and the 2020 national guideline describes using one level only with Bayesian software. It assumes Vd from age and weight (0.29 × age + 0.33 × kg + 11, published in 2021 from VancoPK.com data) and finds the k that fits the trough. In that study's 1,843 test patients, over 95% of estimates were within 100 of the two-level AUC. ICU, burn and hematologic malignancy patients tend to have a larger Vd, so use two levels for them. Two levels are better whenever you have them.</li>
+    <li>There is no scheduled maintenance dose for a stable CrCl of 30 or below, and no mg/kg re-dose amount for AKI.</li>
+    <li>When measured clearance is that slow, First dose and Steady state also lead with "Dose by level". Schedules that still reach the AUC goal are listed below it. A current dose that is already at goal is kept.</li>
+    <li>Female ideal weight starts from 45 kg, not 45.5 kg.</li>
+    <li>AUC for intervals over 24 hours is a daily average. The first 24 hours run higher.</li>
+  </ul>
+  <h3>Your entries</h3>
+  <p>They stay in this browser tab and go nowhere. There is no place for a name or record number. "New patient" clears everything, with an Undo for 10 seconds or until you type. Only your choice of in or cm is remembered.</p>
+<!--SHARE-->  <p style="margin-top:14px;color:var(--mute)">Version 1.2</p>
+</div></dialog>
+
+<script>
+{
+/*PK*/
+/*UI*/
+/*INSTALLED*/
+}
+</script>
+</body>
+</html>

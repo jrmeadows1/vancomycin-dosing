@@ -1,0 +1,40 @@
+import math
+import json,re
+from math import log,exp
+D=json.load(open('patients.json'));f=lambda s:float(re.sub(r'[^0-9.\-]','',s.split(' ')[0].replace(',','')))
+R={}
+def add(k,e):R.setdefault(k,[]).append(e)
+def worst(k):v=R[k];print(f"{k:46s} n={len(v):4d} worst={max(v):.3%} mean={sum(v)/len(v):.3%}")
+bad=[];caps=0;below=0
+for d in D:
+    L=d['L'];a=d['ans']
+    if d['tab'] in('fd','ss'):
+        if 'Elimination rate, k' not in L: bad.append((d['tab'],a,d['k'],d['vd']));continue
+        k=f(L['Elimination rate, k']);vd=f(L['Volume, Vd']);cl=f(L['Clearance, Cl'])
+        add(d['tab']+' k recovered vs true',abs(k/d['k']-1));add(d['tab']+' Vd recovered vs true',abs(vd/d['vd']-1));add(d['tab']+' Cl recovered vs true',abs(cl/(d['k']*d['vd'])-1))
+        if d['tab']=='ss': add('ss AUC now vs simulated curve area',abs(f(L['AUC now'])/d['trueAUC']-1))
+        K,V=d['k'],d['vd']
+    else:
+        o=d['o'];cm=o['ht']*2.54;m=cm/100;w=o['wt'];s=float(o['scr']);male=o['sex']=='m';ibw=(50 if male else 45)+2.3*max(0,o['ht']-60)
+        if w>1.25*ibw: c=((137-o['age'])*(.285*w+12.1*m*m)/(51*s)) if male else ((146-o['age'])*(.287*w+9.74*m*m)/(60*s))
+        else: c=(140-o['age'])*w/(72*s)*(1 if male else .85)
+        n=[x for x in L if x.startswith('CrCl')][0];add('start CrCl',abs(f(L[n])-c)/c if c>40 else abs(f(L[n])-c)/100)
+        if math.floor(c+.5)<=30:
+            if 'dose by level' not in a: bad.append(('st',a,c))
+            continue
+        K=.00083*min(c,120)+.0044;V=.7*w;add('start k',abs(f(L['Elimination rate, k'])/K-1));add('start daily dose',abs(f(L['Daily dose for an AUC of 500'])/(K*V*500)-1))
+        lo,hi=((20,25) if math.floor(w/m/m*10+.5)/10>=30 else (25,30));g=re.search(r'Load ([\d,]+)(?: to ([\d,]+))?',a.replace('\u00a0',' '));x=[int(z.replace(',','')) for z in g.groups() if z]
+        if max(x)>2500 or min(x)<lo*w-126 and min(x)<2500 or max(x)>hi*w+126: bad.append(('load',a,w,lo,hi))
+    # every regimen shown: AUC, peak and trough worked out separately
+    for r in d['rows']:
+        m=re.match(r'([\d,]+) mg q(\d+)h [\d.]+ ([\d,]+) ([\d.]+) ([\d.]+)',r.replace('\u00a0',' '));mg,tau,auc,pk,tr=[float(z.replace(',','')) for z in m.groups()];t=max(1,mg/1000)
+        P=mg/t*(1-exp(-K*t))/(K*V)/(1-exp(-K*tau));add('regimen AUC',abs(auc/(mg*24/tau/(K*V))-1));add('regimen peak',abs(pk/P-1));T=P*exp(-K*(tau-t))
+        if T>3:add('regimen trough',abs(tr/T-1))
+        caps=max(caps,mg);below+=not 400<=auc<=600
+for k in R:worst(k)
+# the most each result may miss by. What is left over is rounding on the screen
+LIMIT={'k recovered':.005,'Vd recovered':.005,'Cl recovered':.01,'AUC now':.015,'regimen AUC':.005,'regimen peak':.005,'regimen trough':.025,'start CrCl':.015,'start k':.005,'start daily':.005}
+for k,v in R.items():
+    top=[x for n,x in LIMIT.items() if n in k][0]
+    if max(v)>top:bad.append((k,f'off by {max(v):.1%}, limit {top:.1%}'))
+print('largest dose shown',caps,'| regimens outside 400-600:',below,'| problems',len(bad));print(*bad[:8],sep='\n')

@@ -1,0 +1,35 @@
+# Source files
+
+The app in the folder above is built from these. Change them here, not in `index.html`.
+
+| File | What it is |
+|---|---|
+| `pk.js` | The math: CrCl, k, levels, regimen choice, loading and pediatric doses |
+| `ui.js` | Screens, entries, warnings and wording |
+| `page.html` | Layout, colors and the About page |
+| `github/` | Parts only the installable copy has: offline use, updates, install steps, sharing |
+| `fonts/`, `icon.svg` | Inter font (only the characters used) and the app icon |
+| `checks/` | Tests |
+
+## Making a change
+
+1. Edit the files here, and raise the version number near the end of `page.html`.
+2. Run `python3 build.py`. It rewrites `index.html`, `sw.js` and `manifest.webmanifest` in the folder above. It also makes `claude-copy.html`, the version used as a Claude artifact.
+3. Run `python3 checks/run.py`. Every line should say PASS. It takes a few minutes and needs Node with Playwright (`npm install playwright`, then `npx playwright install chromium`).
+4. Commit and push to `main`. Phones with the app pick up the new version the next time they open it with signal.
+
+If the icon changes, run `node icons.js` before `build.py`.
+
+## Dosing rules worth knowing before you edit
+
+These were chosen on purpose, and the tests expect them.
+
+- AUC 400 to 600 first, then trough closest to 10 to 15, then q8h, q12h or q24h over q18h or q36h, then 10 to 20 mg/kg.
+- No dose over 2,500 mg. No limit on the daily dose, only a warning above 4,500 mg.
+- CrCl is held at 120 mL/min when estimating k. At 30 or below, dose by level.
+- Infusions run 1 hour per 1,000 mg, and at least 1 hour.
+- Peaks and troughs use the infusion equation for everyone.
+- A current dose that is already at goal is kept, and shows its measured peak and trough.
+- Impossible levels give no dose.
+
+All test patients are made up. Keep real patient information out of this repository.
