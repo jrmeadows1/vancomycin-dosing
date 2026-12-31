@@ -5,7 +5,7 @@ D=json.load(open('patients.json'));f=lambda s:float(re.sub(r'[^0-9.\-]','',s.spl
 R={}
 def add(k,e):R.setdefault(k,[]).append(e)
 def worst(k):v=R[k];print(f"{k:46s} n={len(v):4d} worst={max(v):.3%} mean={sum(v)/len(v):.3%}")
-bad=[];caps=0;below=0
+bad=[];caps=0;below=0;near=0;listed=[]
 for d in D:
     L=d['L'];a=d['ans']
     if d['tab'] in('fd','ss'):
@@ -26,15 +26,19 @@ for d in D:
         lo,hi=((20,25) if math.floor(w/m/m*10+.5)/10>=30 else (25,30));g=re.search(r'Load ([\d,]+)(?: to ([\d,]+))?',a.replace('\u00a0',' '));x=[int(z.replace(',','')) for z in g.groups() if z]
         if max(x)>2500 or min(x)<lo*w-126 and min(x)<2500 or max(x)>hi*w+126: bad.append(('load',a,w,lo,hi))
     # every regimen shown: AUC, peak and trough worked out separately
+    listed.append(len(d['rows']))
     for r in d['rows']:
         m=re.match(r'([\d,]+) mg q(\d+)h [\d.]+ ([\d,]+) ([\d.]+) ([\d.]+)',r.replace('\u00a0',' '));mg,tau,auc,pk,tr=[float(z.replace(',','')) for z in m.groups()];t=max(1,mg/1000)
         P=mg/t*(1-exp(-K*t))/(K*V)/(1-exp(-K*tau));add('regimen AUC',abs(auc/(mg*24/tau/(K*V))-1));add('regimen peak',abs(pk/P-1));T=P*exp(-K*(tau-t))
         if T>3:add('regimen trough',abs(tr/T-1))
         caps=max(caps,mg);below+=not 400<=auc<=600
+        if 'Closest' not in d['head'] and not 10<=tr<=15: bad.append(('trough outside 10 to 15 in the list',d['tab'],d['head'],r))
+        near+='Closest' in d['head']
 for k in R:worst(k)
 # the most each result may miss by. What is left over is rounding on the screen
 LIMIT={'k recovered':.005,'Vd recovered':.005,'Cl recovered':.01,'AUC now':.015,'regimen AUC':.005,'regimen peak':.005,'regimen trough':.025,'start CrCl':.015,'start k':.005,'start daily':.005}
 for k,v in R.items():
     top=[x for n,x in LIMIT.items() if n in k][0]
     if max(v)>top:bad.append((k,f'off by {max(v):.1%}, limit {top:.1%}'))
+print('doses listed per patient, average',round(sum(listed)/len(listed),1),'| patients shown only a closest dose',near)
 print('largest dose shown',caps,'| regimens outside 400-600:',below,'| problems',len(bad));print(*bad[:8],sep='\n')

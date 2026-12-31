@@ -30,6 +30,7 @@ These were chosen on purpose, and the tests expect them.
 - Infusions run 1 hour per 1,000 mg, and at least 1 hour.
 - Peaks and troughs use the infusion equation for everyone.
 - A current dose that is already at goal is kept, and shows its measured peak and trough.
+- The dose list shows only doses that meet both the AUC goal and the 10 to 15 trough goal. If none does, it shows the closest one and says so.
 - Impossible levels give no dose.
 
 All test patients are made up. Keep real patient information out of this repository.

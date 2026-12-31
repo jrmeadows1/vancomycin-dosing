@@ -10,7 +10,9 @@ const out=await p.evaluate(async()=>{let seed=99;const R=()=>(seed=(seed*16807)%
  const check=(tab,desc)=>{n++;const a=document.querySelector('#ans'),box=document.querySelector(`[data-t="${tab}"]`),txt=a.innerText+' '+box.querySelector('.out').innerText;const m=/NaN|Infinity|undefined|null|\[object|−\d|(^|\s)-\d/.exec(txt.replace(/peak × e−|e−/g,''));
    if(m&&!/^−/.test(m[0]))bad.push(['odd text "'+m[0].trim()+'"',tab,desc,a.innerText.replace(/\s+/g,' ').slice(0,120)]);
    const big=[...a.querySelectorAll('b')].map(x=>x.textContent).join(' | ');for(const d of big.matchAll(/([\d,]+)(?:\.\d+)?\s?mg/g)){const v=+d[1].replace(/,/g,'');if(v>2500)bad.push(['dose over cap '+v,tab,desc]);if(v<=0&&!/0\.\d/.test(big))bad.push(['zero dose',tab,desc,big])}
-   const on=box.querySelector('.reg tr[data-on] button'),main=[...a.querySelectorAll('b')].pop();if(on&&main){const f=s=>s.replace(/[\s\u00a0]/g,'');if(f(on.textContent)!==f(main.textContent))bad.push(['bar and table disagree',tab,desc,on.textContent,main.textContent])}
+   /* listed doses meet both goals, apart from the current dose and a list headed "Closest" */
+   const head=box.querySelector('[data-o=t] h2')?.textContent||'';if(!/Closest/.test(head))for(const r of box.querySelectorAll('.reg tbody tr:not([data-now])')){const c=[...r.children].map(x=>+x.textContent.replace(',',''));if(c[2]<400||c[2]>600||c[4]<10||c[4]>15)bad.push(['listed dose misses a goal',tab,desc,r.innerText])}
+   const on=box.querySelector('.reg tr[data-on] button'),main=[...a.querySelectorAll('b')].pop();if(on&&main){const f=s=>s.replace(/Now|mg|[\s\u00a0]/g,'');if(f(on.textContent)!==f(main.textContent))bad.push(['bar and table disagree',tab,desc,on.textContent,main.textContent])}
    const auc=a.querySelector('.cells div[data-s]');if(auc){const v=+auc.querySelector('dd').textContent.replace(/,/g,''),s=auc.dataset.s;if((s==='ok')!==(v>=400&&v<=600))bad.push(['AUC label wrong',tab,desc,v,s])}
    const k=a.innerText.replace(/[\d.,]+/g,'#').replace(/\s+/g,' ').slice(0,60);count[k]=(count[k]||0)+1;
    if(document.documentElement.scrollWidth>innerWidth)bad.push(['page wider than the screen',tab,desc])};
