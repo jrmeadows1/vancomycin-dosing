@@ -22,7 +22,7 @@ Once installed, it works with no signal.
 3. q8h, q12h or q24h before q18h or q36h
 4. 10 to 20 mg/kg actual weight
 
-The dose list shows the best dose at each interval that has an AUC of 400 to 600 and a trough of 10 to 20. If none does, it shows the closest one and says so.
+The dose list ranks every dose with an AUC of 400 to 600 and a trough of 10 to 20 this way, across all intervals, and shows the best 5 in order. If none does, it shows the closest one and says so.
 
 No single dose is over 2,500 mg. There is no limit on the daily dose, but it warns above 4,500 mg.
 

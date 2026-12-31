@@ -3,7 +3,7 @@ import os,re,subprocess,sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 CHECKS=[ # what it shows, commands, text that must appear, text that must not
  ('457 simulated patients against separate math',['node patients.js','python3 patients.py'],[r'cases 457 page errors \[\]',r'regimens outside 400-600: 0 \| problems 0'],[]),
- ('Suggested dose against trying every dose, 2,130 patients',['node picks.js','python3 picks.py'],[r'disagreements with brute force: 0\b'],[]),
+ ('Suggested dose and the five best against trying every dose, 2,130 patients',['node picks.js','python3 picks.py'],[r'disagreements with brute force: 0\b'],[]),
  ('Dialysis, AKI, CRRT, slow clearance, trough-only and pediatric doses',['node answers.js'],[r'wrong: 0 of 2\d',r'page errors \[\]'],[]),
  ('Random and messy entries on every screen',['node messy.js'],[r'problems 0 \| page errors 0'],[]),
  ('Nothing cut off, 320 to 430 px wide',['node widths.js'],[rf'{w} px: nothing cut off' for w in (430,412,390,375,360,344,320)]+[r'page errors \[\]'],[]),

@@ -20,18 +20,16 @@ const wtOff=m=>{m=Math.round(m*10)/10;return m<10?10-m:m>20?m-20:0};
 const trOff=t=>{t=Math.round(t*10)/10;return t<10?10-t:t>15?t-15:0};
 /* a trough the dose list accepts: 10 to 20, at the one decimal shown on screen */
 const trOk=t=>{t=Math.round(t*10)/10;return t>=10&&t<=20};
-/* The best dose at each interval. AUC of 400 to 600 comes first, then a trough of 10 to 20, then the trough closest to 10 to 15,
-   then q8h, q12h or q24h over q18h or q36h, whose clock times change from day to day,
+/* Every dose at every interval, best first. AUC of 400 to 600 comes first, then a trough of 10 to 20,
+   then the trough closest to 10 to 15, then q8h, q12h or q24h over q18h or q36h, whose clock times change from day to day,
    then a dose of 10 to 20 mg/kg.
    Ties go to the current interval (keep), then the AUC closest to 500, with q18h and q36h 25 points behind,
    then the longer interval. */
 function regimens({k,vd,kg,step=250,keep}){
-  const cl=k*vd,max=down(CAP,step),out=[],near500=r=>Math.abs(r.auc-GOAL)+(r.tau===18||r.tau===36?25:0);
-  const at=(d,tau)=>predict(d,tau,autoInf(d),k,vd),cmp=(a,b)=>{const g=trOk(b.tr)-trOk(a.tr)||trOff(a.tr)-trOff(b.tr),w=kg?wtOff(a.mg/kg)-wtOff(b.mg/kg):0;return Math.abs(g)>1e-6?g:Math.abs(w)>1e-6?w:(b.tau===keep)-(a.tau===keep)||near500(a)-near500(b)||b.tau-a.tau};
-  for(const tau of TAUS){const u=cl*tau/24,a=[];for(let d=Math.max(step,Math.ceil(400*u/step-1e-9)*step);d<=Math.min(max,600*u+1e-9);d+=step)a.push(at(d,tau));if(a.length)out.push(a.sort(cmp)[0])}
-  if(out.length){
-    const ok=out.filter(r=>trOk(r.tr)),pool=ok.length?ok:out,m=Math.min(...pool.map(r=>trOff(r.tr))),near=pool.filter(r=>trOff(r.tr)-m<1e-6),plain=near.some(r=>[8,12,24].includes(r.tau));
-    out.best=near.filter(r=>!plain||r.tau!==18&&r.tau!==36).sort(cmp)[0];return out}
+  const cl=k*vd,max=down(CAP,step),out=[],odd=r=>r.tau===18||r.tau===36,near500=r=>Math.abs(r.auc-GOAL)+(odd(r)?25:0);
+  const at=(d,tau)=>predict(d,tau,autoInf(d),k,vd),cmp=(a,b)=>{const g=trOk(b.tr)-trOk(a.tr)||trOff(a.tr)-trOff(b.tr),w=kg?wtOff(a.mg/kg)-wtOff(b.mg/kg):0,q=odd(a)-odd(b);return Math.abs(g)>1e-6?g:q?q:Math.abs(w)>1e-6?w:(b.tau===keep)-(a.tau===keep)||near500(a)-near500(b)||b.tau-a.tau};
+  for(const tau of TAUS){const u=cl*tau/24;for(let d=Math.max(step,Math.ceil(400*u/step-1e-9)*step);d<=Math.min(max,600*u+1e-9);d+=step)out.push(at(d,tau))}
+  if(out.length){out.sort(cmp);out.best=out[0];return out}
   /* nothing lands in range: closest AUC at each interval */
   for(const tau of TAUS)out.push(at(Math.min(max,Math.max(step,near(GOAL*cl*tau/24,step))),tau));
   out.best=[...out].sort((a,b)=>Math.abs(a.auc-GOAL)-Math.abs(b.auc-GOAL))[0];return out;

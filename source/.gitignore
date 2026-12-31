@@ -1,3 +1,4 @@
 claude-copy.html
 checks/*.json
 node_modules/
+__pycache__/

@@ -97,17 +97,18 @@ const stats=(r,kg)=>{const s=st(r.auc);return cells([[`AUC, <em>${s[0]==='ok'?s[
 /* ---------- regimens ---------- */
 let CH=null;
 /* both goals, as shown on screen: AUC of 400 to 600 and trough of 10 to 20 */
-const meets=o=>o.auc>=399.5&&o.auc<=600.5&&trOk(o.tr);
+const TOP=5,meets=o=>o.auc>=399.5&&o.auc<=600.5&&trOk(o.tr);
 function chooser({k,vd,ped,kg,step=250,cur,now,keep,slow}){
   const opts=regimens({k,vd,kg,step,keep}),base=cur||opts.best,m=S.reg[S.t]&&{...S.reg[S.t],mg:Math.min(S.reg[S.t].mg,CAP)};
   /* the current dose keeps the peak and trough that came from the patient's own levels */
   const own=(o,t=0)=>now&&o.mg===now.mg&&o.tau===now.tau&&(!t||t===now.t)?{...o,t:now.t,pk:now.pk,tr:now.tr,from:now.from}:o;
   opts.forEach((o,i)=>{opts[i]=own(o)});
-  const r=m?own(predict(m.mg,m.tau,m.t||autoInf(m.mg),k,vd),m.t):own({...base}),good=opts.filter(meets),fits=good.length>0,level=!!slow&&!m&&!cur;CH={r,step,ped};
+  const r=m?own(predict(m.mg,m.tau,m.t||autoInf(m.mg),k,vd),m.t):own({...base}),good=opts.filter(o=>meets(o)&&!(now&&o.mg===now.mg&&o.tau===now.tau)),fits=good.length>0,level=!!slow&&!m&&!cur;CH={r,step,ped};
   if(level&&!fits)return{t:'',adj:'',r,n:[],w:[],level,fits};
-  /* list only doses that meet both goals. If none does, list the closest one and say so */
-  const same=o=>!level&&o.mg===r.mg&&o.tau===r.tau,list=fits?good:cur?[]:[own({...opts.best})],rows=(!level&&meets(r)&&!list.some(same)?[...list,r]:[...list]).sort((x,y)=>x.tau-y.tau||x.mg-y.mg);
-  const head=level?'Schedules that meet both goals':fits?'Doses that meet both goals':cur?'No other dose meets both goals':'No dose meets both goals. Closest:',nowOn=now&&same(now)&&!rows.some(same);
+  /* list the best doses that meet both goals, best first. The current dose has its own row. If none does, list the closest one and say so.
+     A dose set by hand that meets both goals but isn't among the best goes last */
+  const same=o=>!level&&o.mg===r.mg&&o.tau===r.tau,list=fits?good.slice(0,TOP):cur?[]:[own({...opts.best})],rows=!level&&meets(r)&&!list.some(same)&&!(now&&same(now))?[...list,r]:list;
+  const head=level?'Schedules that meet both goals':fits?'Best doses that meet both goals':cur?'No other dose meets both goals':'No dose meets both goals. Closest:',nowOn=now&&same(now)&&!rows.some(same);
   const ts=[...new Set([1,1.25,1.5,1.75,2,2.25,2.5,3,r.t])].sort((a,b)=>a-b),cell=a=>`<td${a<399.5||a>600.5?' class="off"':''}>${num(a)}</td>`,low=a=>`<td${!trOk(a)?' class="off"':''}>${d1(a)}</td>`;
   const t=`<section><h2>${head}</h2><table class="reg"><thead><tr><th>Tap to pick</th><th>mg/kg</th><th>AUC</th><th>Peak</th><th>Trough</th></tr></thead><tbody>${now?`<tr data-now${nowOn?' data-on':''}><td>${now.mg<=CAP?`<button type="button" id="opn" data-act="op" data-mg="${now.mg}" data-tau="${now.tau}" aria-pressed="${same(now)}">Now ${num(now.mg)}\u00a0q${now.tau}h</button>`:`<span>Now ${num(now.mg)}\u00a0q${now.tau}h</span>`}</td><td>${d1(now.mg/kg)}</td>${cell(now.auc)}<td>${d1(now.pk)}</td>${low(now.tr)}</tr>`:''}${rows.map((o,i)=>`<tr${same(o)?' data-on':''}><td><button type="button" id="op${i}" data-act="op" data-mg="${o.mg}" data-tau="${o.tau}" aria-pressed="${same(o)}">${num(o.mg)}<span class="mg"> mg</span> q${o.tau}h</button></td><td>${d1(o.mg/kg)}</td>${cell(o.auc)}<td>${d1(o.pk)}</td>${low(o.tr)}</tr>`).join('')}</tbody></table></section>`;
   const adj=`<div class="adj f"><div><label for="rmg">Dose, mg</label><div class="step"><button type="button" id="dn" data-act="dn" aria-label="Lower the dose">−</button><input id="rmg" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="${r.mg}"><button type="button" id="up" data-act="up" aria-label="Raise the dose"${r.mg>=CAP?' disabled':''}>+</button></div></div><div><label for="rtau">Every</label><select id="rtau">${TAUS.map(n=>`<option value="${n}"${n===r.tau?' selected':''}>${n} h</option>`).join('')}</select></div><div><label for="rt">Infuse over</label><select id="rt">${ts.map(n=>`<option value="${n}"${n===r.t?' selected':''}>${n} h</option>`).join('')}</select></div></div>`;

@@ -1,11 +1,12 @@
 import math
 import json,re
 from math import log,exp
+from rank import ranked
 D=json.load(open('patients.json'));f=lambda s:float(re.sub(r'[^0-9.\-]','',s.split(' ')[0].replace(',','')))
 R={}
 def add(k,e):R.setdefault(k,[]).append(e)
 def worst(k):v=R[k];print(f"{k:46s} n={len(v):4d} worst={max(v):.3%} mean={sum(v)/len(v):.3%}")
-bad=[];caps=0;below=0;near=0;listed=[]
+bad=[];lists=0;caps=0;below=0;near=0;listed=[]
 for d in D:
     L=d['L'];a=d['ans']
     if d['tab'] in('fd','ss'):
@@ -27,6 +28,14 @@ for d in D:
         if max(x)>2500 or min(x)<lo*w-126 and min(x)<2500 or max(x)>hi*w+126: bad.append(('load',a,w,lo,hi))
     # every regimen shown: AUC, peak and trough worked out separately
     listed.append(len(d['rows']))
+    # the list on the screen: the five best doses, in order, without the current dose, which has its own row
+    five=lambda k,v:[z[1:] for z in ranked(k,v,d['wt'] if 'wt' in d else d['o']['wt'],d.get('tau',0)) if not z[0][0] and z[1:]!=(d.get('mg'),d.get('tau'))][:5]
+    good=five(K,V)
+    shown=[tuple(int(z.replace(',','')) for z in re.match(r'([\d,]+) mg q(\d+)h',r.replace('\u00a0',' ')).groups()) for r in d['rows']]
+    if 'Best' in d['head']:
+        lists+=1
+        # levels are typed to 3 decimals, so k and Vd come back up to 0.2% off, enough to move an AUC of 400.0 across the line
+        if shown!=good and (d['tab']=='st' or shown not in [five(K*(1+a/1000),V*(1+b/1000)) for a in range(-2,3) for b in range(-2,3)]): bad.append(('list is not the five best in order',d['tab'],shown,good))
     for r in d['rows']:
         m=re.match(r'([\d,]+) mg q(\d+)h [\d.]+ ([\d,]+) ([\d.]+) ([\d.]+)',r.replace('\u00a0',' '));mg,tau,auc,pk,tr=[float(z.replace(',','')) for z in m.groups()];t=max(1,mg/1000)
         P=mg/t*(1-exp(-K*t))/(K*V)/(1-exp(-K*tau));add('regimen AUC',abs(auc/(mg*24/tau/(K*V))-1));add('regimen peak',abs(pk/P-1));T=P*exp(-K*(tau-t))
@@ -40,5 +49,6 @@ LIMIT={'k recovered':.005,'Vd recovered':.005,'Cl recovered':.01,'AUC now':.015,
 for k,v in R.items():
     top=[x for n,x in LIMIT.items() if n in k][0]
     if max(v)>top:bad.append((k,f'off by {max(v):.1%}, limit {top:.1%}'))
+print('lists compared with the five best',lists)
 print('doses listed per patient, average',round(sum(listed)/len(listed),1),'| patients shown only a closest dose',near)
 print('largest dose shown',caps,'| regimens outside 400-600:',below,'| problems',len(bad));print(*bad[:8],sep='\n')
