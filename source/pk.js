@@ -1,7 +1,8 @@
 /* ---------- pharmacokinetics: pure functions, no page access ---------- */
 const E=Math.exp,L=Math.log,GOAL=500,CAP=2500; /* CAP: most mg in any one dose, loading or maintenance */
 const near=(n,s)=>Math.round(n/s)*s,down=(n,s)=>Math.floor(n/s+1e-9)*s;
-const autoInf=mg=>Math.max(1,Math.ceil(mg/250-1e-9)*.25);
+/* infusion time in hours: 1,000 mg or less 1, up to 1,250 mg 1.5, up to 2,000 mg 2, then 1 hour per 1,000 mg */
+const autoInf=mg=>mg<=1000?1:mg<=1250?1.5:mg<=2000?2:Math.ceil(mg/250-1e-9)*.25;
 const kFromCrcl=c=>.00083*Math.min(c,120)+.0044;
 function crcl({age,sex,cm,kg,scr}){
   const m=cm/100,inch=cm/2.54,male=sex==='m',ibw=(male?50:45)+2.3*Math.max(0,inch-60),big=kg>1.25*ibw;

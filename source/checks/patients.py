@@ -1,7 +1,7 @@
 import math
 import json,re
 from math import log,exp
-from rank import ranked
+from rank import ranked,HOURS
 D=json.load(open('patients.json'));f=lambda s:float(re.sub(r'[^0-9.\-]','',s.split(' ')[0].replace(',','')))
 R={}
 def add(k,e):R.setdefault(k,[]).append(e)
@@ -37,7 +37,7 @@ for d in D:
         # levels are typed to 3 decimals, so k and Vd come back up to 0.2% off, enough to move an AUC of 400.0 across the line
         if shown!=good and (d['tab']=='st' or shown not in [five(K*(1+a/1000),V*(1+b/1000)) for a in range(-2,3) for b in range(-2,3)]): bad.append(('list is not the five best in order',d['tab'],shown,good))
     for r in d['rows']:
-        m=re.match(r'([\d,]+) mg q(\d+)h [\d.]+ ([\d,]+) ([\d.]+) ([\d.]+)',r.replace('\u00a0',' '));mg,tau,auc,pk,tr=[float(z.replace(',','')) for z in m.groups()];t=max(1,mg/1000)
+        m=re.match(r'([\d,]+) mg q(\d+)h [\d.]+ ([\d,]+) ([\d.]+) ([\d.]+)',r.replace('\u00a0',' '));mg,tau,auc,pk,tr=[float(z.replace(',','')) for z in m.groups()];t=HOURS[mg]
         P=mg/t*(1-exp(-K*t))/(K*V)/(1-exp(-K*tau));add('regimen AUC',abs(auc/(mg*24/tau/(K*V))-1));add('regimen peak',abs(pk/P-1));T=P*exp(-K*(tau-t))
         if T>3:add('regimen trough',abs(tr/T-1))
         caps=max(caps,mg);below+=not 400<=auc<=600

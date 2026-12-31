@@ -1,7 +1,8 @@
 # every 250 mg dose at every interval, ranked the way the app should, worked out separately from the app
-from math import exp,ceil
+from math import exp
+HOURS={250:1,500:1,750:1,1000:1,1250:1.5,1500:2,1750:2,2000:2,2250:2.25,2500:2.5} # infusion time for each dose
 def pred(mg,tau,k,vd):
-    t=max(1,ceil(mg/250)*.25);pk=mg/t*(1-exp(-k*t))/(k*vd)/(1-exp(-k*tau));return mg*24/tau/(k*vd),pk*exp(-k*(tau-t))
+    t=HOURS[mg];pk=mg/t*(1-exp(-k*t))/(k*vd)/(1-exp(-k*tau));return mg*24/tau/(k*vd),pk*exp(-k*(tau-t))
 off=lambda x,lo,hi:round(max(lo-x,x-hi,0),1)
 def ranked(k,vd,kg,keep=0):
     c=[]
