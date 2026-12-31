@@ -47,7 +47,7 @@ const TASKS={
   G('Levels',LV(1,'c1','t1','C1, peak')+LV(2,'c2','t2','C2, random')+
   SEL('c2d','C2 was drawn',[[0,'under 24 h after C1'],[1,'24 to 48 h after C1'],[2,'48 to 72 h after C1']],{c:'w row'}))+
   G('Patient',F('wt','Actual weight',{id:'wt-f',u:'kg',c:'h'})+SEL('who','Dosing for',WHO,{c:'h'})),
-  ex:{wt:'100',mgd:'2500',inf:'2.5',t0:'0730',c1:'39.5',t1:'1200',c2:'13.5',t2:'2200',c2d:'0',who:'adult'},exn:"Sample patient. Expected answer: 1,250 mg q12h, k 0.107, Vd 44.9 L, peak 36.1, trough 11.4."},
+  ex:{wt:'100',mgd:'2500',inf:'2.5',t0:'0730',c1:'39.5',t1:'1200',c2:'13.5',t2:'2200',c2d:'0',who:'adult'},exn:"Sample patient. Expected answer: 1,250 mg q12h, k 0.107, Vd 44.9 L, peak 35.6, trough 11.5."},
 'steady-state':{ask:'Enter the current dose and two levels',f:
   G('Current dose',F('smg','Dose',{u:'mg',c:'h'})+SEL('iv','Every',TAUS.map(n=>[n,n+' h']),{c:'h'})+F('sinf','Infused over',{u:'h',c:'h'})+F('ts0','Started at',{t:1,c:'h'})+F('tl','Dose before trough',{t:1,c:'h'}))+
   G('Levels',SEG('pat','Which levels',[['pre','Trough, dose, peak'],['post','Both after one dose'],['tr','Trough only']])+LV(2,'s2','ts2','C2, trough')+LV(1,'s1','ts1','C1, peak'))+

@@ -26,6 +26,11 @@ const T=[ // tab, entries, what the answer bar must show
 for(const [tab,o,want] of T){const got=await p.evaluate(async([tab,o])=>{if(location.hash!=='#'+tab){location.hash=tab;await new Promise(r=>setTimeout(r,40))}document.querySelector('#clear').click();const x=document.querySelector(`[data-t="${tab}"]`);
  for(const [k,v] of Object.entries(o)){const e=[...x.querySelectorAll(`[data-k="${k}"]`)].find(y=>y.type!=='radio'||y.value===String(v));if(e.type==='radio')e.checked=true;else e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}))}document.querySelectorAll('#ans button').forEach(e=>e.remove());return document.querySelector('#ans').innerText.replace(/\s+/g,' ')},[tab,o]);
  if(!got.includes(want)){bad++;console.log('WRONG',tab,JSON.stringify(o),'\n   want',want,'\n   got ',got)}}
+// the sample patients must give the answer their note promises
+for(const tab of ['first-dose','steady-state']){await p.evaluate(t=>location.hash=t,tab);await p.waitForTimeout(40);await p.evaluate(()=>document.querySelector('#clear').click());
+ const [note,got]=await p.evaluate(t=>{const x=document.querySelector(`[data-t="${t}"]`);x.querySelector('[data-act=ex]').click();return[x.querySelector('.ex').textContent,document.querySelector('#ans').innerText+' '+x.querySelector('.math').textContent].map(s=>s.replace(/\s+/g,' '))},tab);
+ const want=[/[\d,]+ mg q\d+h/,/(?<=peak )[\d.]+\d/,/(?<=trough )[\d.]+\d/,/(?<=k )[\d.]+\d/,/(?<=Vd )[\d.]+\d/,/(?<=AUC )\d+/].map(r=>(r.exec(note)||[])[0]).filter(Boolean);
+ for(const x of want)if(!got.includes(x)){bad++;console.log('WRONG sample patient',tab,'promises',x)}if(want.length<3){bad++;console.log('WRONG sample note not read',note)}}
 // infusion times: filled in when a dose is typed, and shown for a dose set by hand
 const HOURS={250:'1',500:'1',750:'1',1000:'1',1250:'1.5',1500:'2',1750:'2',2000:'2',2250:'2.25',2500:'2.5'};
 const set=(sel,v,ev)=>p.evaluate(([sel,v,ev])=>{const e=document.querySelector(sel);e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))},[sel,v,ev]);
