@@ -96,8 +96,8 @@ const stats=(r,kg)=>{const s=st(r.auc);return cells([[`AUC, <em>${s[0]==='ok'?s[
 
 /* ---------- regimens ---------- */
 let CH=null;
-/* both goals, as shown on screen: AUC of 400 to 600 and trough of 10 to 15 */
-const meets=o=>o.auc>=399.5&&o.auc<=600.5&&trOff(o.tr)<1e-6;
+/* both goals, as shown on screen: AUC of 400 to 600 and trough of 10 to 20 */
+const meets=o=>o.auc>=399.5&&o.auc<=600.5&&trOk(o.tr);
 function chooser({k,vd,ped,kg,step=250,cur,now,keep,slow}){
   const opts=regimens({k,vd,kg,step,keep}),base=cur||opts.best,m=S.reg[S.t]&&{...S.reg[S.t],mg:Math.min(S.reg[S.t].mg,CAP)};
   /* the current dose keeps the peak and trough that came from the patient's own levels */
@@ -108,16 +108,17 @@ function chooser({k,vd,ped,kg,step=250,cur,now,keep,slow}){
   /* list only doses that meet both goals. If none does, list the closest one and say so */
   const same=o=>!level&&o.mg===r.mg&&o.tau===r.tau,list=fits?good:cur?[]:[own({...opts.best})],rows=(!level&&meets(r)&&!list.some(same)?[...list,r]:[...list]).sort((x,y)=>x.tau-y.tau||x.mg-y.mg);
   const head=level?'Schedules that meet both goals':fits?'Doses that meet both goals':cur?'No other dose meets both goals':'No dose meets both goals. Closest:',nowOn=now&&same(now)&&!rows.some(same);
-  const ts=[...new Set([1,1.25,1.5,1.75,2,2.25,2.5,3,r.t])].sort((a,b)=>a-b),cell=a=>`<td${a<399.5||a>600.5?' class="off"':''}>${num(a)}</td>`,low=a=>`<td${trOff(a)>1e-6?' class="off"':''}>${d1(a)}</td>`;
+  const ts=[...new Set([1,1.25,1.5,1.75,2,2.25,2.5,3,r.t])].sort((a,b)=>a-b),cell=a=>`<td${a<399.5||a>600.5?' class="off"':''}>${num(a)}</td>`,low=a=>`<td${!trOk(a)?' class="off"':''}>${d1(a)}</td>`;
   const t=`<section><h2>${head}</h2><table class="reg"><thead><tr><th>Tap to pick</th><th>mg/kg</th><th>AUC</th><th>Peak</th><th>Trough</th></tr></thead><tbody>${now?`<tr data-now${nowOn?' data-on':''}><td>${now.mg<=CAP?`<button type="button" id="opn" data-act="op" data-mg="${now.mg}" data-tau="${now.tau}" aria-pressed="${same(now)}">Now ${num(now.mg)}\u00a0q${now.tau}h</button>`:`<span>Now ${num(now.mg)}\u00a0q${now.tau}h</span>`}</td><td>${d1(now.mg/kg)}</td>${cell(now.auc)}<td>${d1(now.pk)}</td>${low(now.tr)}</tr>`:''}${rows.map((o,i)=>`<tr${same(o)?' data-on':''}><td><button type="button" id="op${i}" data-act="op" data-mg="${o.mg}" data-tau="${o.tau}" aria-pressed="${same(o)}">${num(o.mg)}<span class="mg"> mg</span> q${o.tau}h</button></td><td>${d1(o.mg/kg)}</td>${cell(o.auc)}<td>${d1(o.pk)}</td>${low(o.tr)}</tr>`).join('')}</tbody></table></section>`;
   const adj=`<div class="adj f"><div><label for="rmg">Dose, mg</label><div class="step"><button type="button" id="dn" data-act="dn" aria-label="Lower the dose">−</button><input id="rmg" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="${r.mg}"><button type="button" id="up" data-act="up" aria-label="Raise the dose"${r.mg>=CAP?' disabled':''}>+</button></div></div><div><label for="rtau">Every</label><select id="rtau">${TAUS.map(n=>`<option value="${n}"${n===r.tau?' selected':''}>${n} h</option>`).join('')}</select></div><div><label for="rt">Infuse over</label><select id="rt">${ts.map(n=>`<option value="${n}"${n===r.t?' selected':''}>${n} h</option>`).join('')}</select></div></div>`;
   const w=[];
   if(r.auc<399.5)w.push(`Predicted AUC is ${num(r.auc)}, below 400.`);if(r.auc>600.5)w.push(`Predicted AUC is ${num(r.auc)}, above 600.`);
   const T=r.from?`${r.from} trough`:'Predicted trough';
-  if(r.tr>20)w.push(`${T} is above 20 mcg/mL.`);
-  else if(r.tr>=15.05)w.push(`${T} is ${d1(r.tr)}, above 10 to 15, where AKI risk rises. Consider 15 to 20 only for meningitis.`);
-  else if(r.tr<9.95)w.push(`${T} is ${d1(r.tr)}, below 10 to 15.`);
+  const tr=Math.round(r.tr*10)/10;
+  if(tr>20)w.push(`${T} is ${d1(r.tr)}, above 20.`);
+  else if(tr<10)w.push(`${T} is ${d1(r.tr)}, below 10.`);
   const n=r.tau>24&&!level?['The AUC for an interval over 24 hours is a daily average. The first 24 hours run higher.']:[];
+  if(tr>15&&tr<=20&&!level)n.unshift(`${T} is ${d1(r.tr)}. AKI risk rises above 15.`);
   if(wtOff(r.mg/kg)&&!level)(m?w:n).unshift(`This is ${d1(r.mg/kg)} mg/kg per dose, outside the preferred 10 to 20.`);
   return{t,adj,r,n,w:level?[]:w,mine:!!m,kept:!m&&!!cur,level,fits};
 }

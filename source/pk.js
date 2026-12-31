@@ -18,17 +18,19 @@ const TAUS=[6,8,12,18,24,36];
 /* how far a trough sits from 10 to 15, at the one decimal shown on screen */
 const wtOff=m=>{m=Math.round(m*10)/10;return m<10?10-m:m>20?m-20:0};
 const trOff=t=>{t=Math.round(t*10)/10;return t<10?10-t:t>15?t-15:0};
-/* The best dose at each interval. AUC of 400 to 600 comes first, then the trough closest to 10 to 15,
+/* a trough the dose list accepts: 10 to 20, at the one decimal shown on screen */
+const trOk=t=>{t=Math.round(t*10)/10;return t>=10&&t<=20};
+/* The best dose at each interval. AUC of 400 to 600 comes first, then a trough of 10 to 20, then the trough closest to 10 to 15,
    then q8h, q12h or q24h over q18h or q36h, whose clock times change from day to day,
    then a dose of 10 to 20 mg/kg.
    Ties go to the current interval (keep), then the AUC closest to 500, with q18h and q36h 25 points behind,
    then the longer interval. */
 function regimens({k,vd,kg,step=250,keep}){
   const cl=k*vd,max=down(CAP,step),out=[],near500=r=>Math.abs(r.auc-GOAL)+(r.tau===18||r.tau===36?25:0);
-  const at=(d,tau)=>predict(d,tau,autoInf(d),k,vd),cmp=(a,b)=>{const g=trOff(a.tr)-trOff(b.tr),w=kg?wtOff(a.mg/kg)-wtOff(b.mg/kg):0;return Math.abs(g)>1e-6?g:Math.abs(w)>1e-6?w:(b.tau===keep)-(a.tau===keep)||near500(a)-near500(b)||b.tau-a.tau};
+  const at=(d,tau)=>predict(d,tau,autoInf(d),k,vd),cmp=(a,b)=>{const g=trOk(b.tr)-trOk(a.tr)||trOff(a.tr)-trOff(b.tr),w=kg?wtOff(a.mg/kg)-wtOff(b.mg/kg):0;return Math.abs(g)>1e-6?g:Math.abs(w)>1e-6?w:(b.tau===keep)-(a.tau===keep)||near500(a)-near500(b)||b.tau-a.tau};
   for(const tau of TAUS){const u=cl*tau/24,a=[];for(let d=Math.max(step,Math.ceil(400*u/step-1e-9)*step);d<=Math.min(max,600*u+1e-9);d+=step)a.push(at(d,tau));if(a.length)out.push(a.sort(cmp)[0])}
   if(out.length){
-    const m=Math.min(...out.map(r=>trOff(r.tr))),near=out.filter(r=>trOff(r.tr)-m<1e-6),plain=near.some(r=>[8,12,24].includes(r.tau));
+    const ok=out.filter(r=>trOk(r.tr)),pool=ok.length?ok:out,m=Math.min(...pool.map(r=>trOff(r.tr))),near=pool.filter(r=>trOff(r.tr)-m<1e-6),plain=near.some(r=>[8,12,24].includes(r.tau));
     out.best=near.filter(r=>!plain||r.tau!==18&&r.tau!==36).sort(cmp)[0];return out}
   /* nothing lands in range: closest AUC at each interval */
   for(const tau of TAUS)out.push(at(Math.min(max,Math.max(step,near(GOAL*cl*tau/24,step))),tau));
@@ -59,5 +61,5 @@ function trough({mg,tau,inf,c,t,vd}){
 }
 function neonate(gaW,gaD,days){const pma=gaW*7+gaD+days,w=Math.floor(pma/7);return{w,d:pma%7,tau:w<=28?(days<=14?18:12):w<=43?(days<=14?12:8):6}}
 function child(yrs,deep){return yrs<9?{day:deep?90:70,tau:6}:yrs<13?{day:deep?70:60,tau:6}:yrs<17?(deep?{day:70,tau:6}:{day:60,tau:8}):{adult:true}}
-window.PK={trOff,crcl,kFromCrcl,predict,regimens,loading,firstDose,steady,trough,popVd,neonate,child,autoInf};
+window.PK={trOff,trOk,crcl,kFromCrcl,predict,regimens,loading,firstDose,steady,trough,popVd,neonate,child,autoInf};
 

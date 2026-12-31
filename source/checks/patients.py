@@ -32,7 +32,7 @@ for d in D:
         P=mg/t*(1-exp(-K*t))/(K*V)/(1-exp(-K*tau));add('regimen AUC',abs(auc/(mg*24/tau/(K*V))-1));add('regimen peak',abs(pk/P-1));T=P*exp(-K*(tau-t))
         if T>3:add('regimen trough',abs(tr/T-1))
         caps=max(caps,mg);below+=not 400<=auc<=600
-        if 'Closest' not in d['head'] and not 10<=tr<=15: bad.append(('trough outside 10 to 15 in the list',d['tab'],d['head'],r))
+        if 'Closest' not in d['head'] and not 10<=tr<=20: bad.append(('trough outside 10 to 20 in the list',d['tab'],d['head'],r))
         near+='Closest' in d['head']
 for k in R:worst(k)
 # the most each result may miss by. What is left over is rounding on the screen

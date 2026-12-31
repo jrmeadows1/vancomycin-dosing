@@ -196,8 +196,8 @@ dialog ul{padding-left:20px;display:grid;gap:7px;list-style:disc}
 <!--INSTALL-->  <p>The equations, dose tables and goals come from the vancomycin section of the UK HealthCare Clinical Pharmacokinetics Service and Anticoagulation Guidelines, September 2020. This app covers only the dosing math. It is not a UK HealthCare product. It doesn't replace your hospital's protocol or your judgment.</p>
   <h3>How doses are chosen</h3>
   <ul>
-    <li><b>Suggested regimen:</b> the app finds the doses with an AUC of 400 to 600 at q6h, q8h, q12h, q18h, q24h and q36h. It then picks the trough closest to 10 to 15 mcg/mL. If several qualify, it uses q18h or q36h only when q8h, q12h and q24h don't. It then prefers a maintenance dose of 10 to 20 mg/kg actual weight. On Steady state, ties go to the current interval. Other ties go to the AUC closest to 500.</li>
-    <li><b>Dose list:</b> shows only doses with an AUC of 400 to 600 and a trough of 10 to 15. If none meets both, it shows the closest one and says so. You can still set any other dose with the controls under the list.</li>
+    <li><b>Suggested regimen:</b> the app finds the doses with an AUC of 400 to 600 at q6h, q8h, q12h, q18h, q24h and q36h. It keeps those with a trough of 10 to 20 mcg/mL if there are any, then picks the trough closest to 10 to 15. If several qualify, it uses q18h or q36h only when q8h, q12h and q24h don't. It then prefers a maintenance dose of 10 to 20 mg/kg actual weight. On Steady state, ties go to the current interval. Other ties go to the AUC closest to 500.</li>
+    <li><b>Dose list:</b> shows the best dose at each interval that has an AUC of 400 to 600 and a trough of 10 to 20. If none meets both, it shows the closest one and says so. You can still set any other dose with the controls under the list.</li>
     <li><b>Rounding:</b> adult doses go to the nearest 250 mg.</li>
     <li><b>Peak and trough:</b> predictions account for the infusion time. The UK HealthCare guidelines do that for children, but treat adult doses as a bolus, which reads about 5 to 10% higher. The dose a patient is already on shows the measured values.</li>
     <li><b>Infusion time:</b> 1 hour per 1,000 mg, and never under 1 hour.</li>
@@ -218,7 +218,7 @@ dialog ul{padding-left:20px;display:grid;gap:7px;list-style:disc}
   </ul>
   <h3>Your entries</h3>
   <p>They stay in this browser tab and go nowhere. There is no place for a name or record number. "New patient" clears everything, with an Undo for 10 seconds or until you type. Only your choice of in or cm is remembered.</p>
-<!--SHARE-->  <p style="margin-top:14px;color:var(--mute)">Version 1.3</p>
+<!--SHARE-->  <p style="margin-top:14px;color:var(--mute)">Version 1.4</p>
 </div></dialog>
 
 <script>

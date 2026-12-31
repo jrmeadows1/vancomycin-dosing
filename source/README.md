@@ -24,13 +24,13 @@ If the icon changes, run `node icons.js` before `build.py`.
 
 These were chosen on purpose, and the tests expect them.
 
-- AUC 400 to 600 first, then trough closest to 10 to 15, then q8h, q12h or q24h over q18h or q36h, then 10 to 20 mg/kg.
+- AUC 400 to 600 first, then a trough of 10 to 20, then the trough closest to 10 to 15, then q8h, q12h or q24h over q18h or q36h, then 10 to 20 mg/kg.
 - No dose over 2,500 mg. No limit on the daily dose, only a warning above 4,500 mg.
 - CrCl is held at 120 mL/min when estimating k. At 30 or below, dose by level.
 - Infusions run 1 hour per 1,000 mg, and at least 1 hour.
 - Peaks and troughs use the infusion equation for everyone.
 - A current dose that is already at goal is kept, and shows its measured peak and trough.
-- The dose list shows only doses that meet both the AUC goal and the 10 to 15 trough goal. If none does, it shows the closest one and says so.
+- The dose list shows the best dose at each interval that has an AUC of 400 to 600 and a trough of 10 to 20. If none does, it shows the closest one and says so.
 - Impossible levels give no dose.
 
 All test patients are made up. Keep real patient information out of this repository.
