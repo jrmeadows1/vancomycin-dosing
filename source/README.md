@@ -25,6 +25,7 @@ If the icon changes, run `node icons.js` before `build.py`.
 These were chosen on purpose, and the tests expect them.
 
 - AUC 400 to 600 first, then a trough of 10 to 20, then q8h, q12h or q24h over q6h, q18h or q36h, then the trough closest to 10 to 15, then 10 to 20 mg/kg.
+- Children on First dose and Steady state use `pedRegimens`, the guideline's own method: the daily dose for an AUC of 500 at the current interval, or the one nearest to ln(40 / 10) / k + t. Trough goals: CNS 15 to 20, bone, joint and MRSA lung 10 to 20, others 7 or higher. One dose per interval. The adult ranking above doesn't apply to them.
 - No dose over 2,500 mg. No limit on the daily dose, only a warning above 4,500 mg.
 - CrCl is held at 120 mL/min when estimating k. At 30 or below, dose by level.
 - Infusions run 1 hour up to 1,000 mg, 1.5 hours for 1,250 mg, 2 hours for 1,500 to 2,000 mg, then 1 hour per 1,000 mg.

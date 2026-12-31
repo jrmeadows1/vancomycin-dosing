@@ -19,4 +19,7 @@ for(let i=0;i<120;i++){const k=U(.05,.2),wt=U(45,140)|0,vd=U(.5,.9)*wt,tau=P([8,
  // true AUC over one interval by the trapezoid rule on the simulated curve
  const q=[];for(let j=0;j<=240;j++)q.push(T-tau+tau*j/240);const cs=sim(k,vd,ds,q);let auc=0;for(let j=1;j<=240;j++)auc+=(cs[j]+cs[j-1])/2*tau/240;out.push({tab:'ss',k,vd,wt,mg,tau,pre,trueAUC:auc*24/tau,...x})}
 for(let i=0;i<200;i++){const o={age:U(18,95)|0,sex:P(['m','f']),ht:U(58,76)|0,wt:U(42,190)|0,scr:U(.5,3).toFixed(1)};const x=await run('start',o);out.push({tab:'st',o,...x})}
+// re-doses: an earlier dose, a level some hours before the next one, then two levels after it
+for(let i=0;i<120;i++){const k=U(.012,.16),wt=U(45,140)|0,vd=U(.5,.9)*wt,ld=P([1000,1500,2000]),mgd=P([500,750,1000,1250,1500]),inf=mgd<1000?1:mgd/1000,wait=Math.min(48,Math.max(8,U(.6,1.3)/k)),T=Math.round(wait*4)/4,bf=P([0,.5,1,3,5.25]),after=P([2,2.5,3]),g=Math.min(20,Math.max(6,Math.round(.8/k))),t0=U(0,1439)|0;
+ const [c0,c1,c2]=sim(k,vd,[[0,ld,ld/1000],[T,mgd,inf]],[T-bf,T+inf+after,T+inf+after+g]);if(c2<1.2||c0<1.2)continue;const x=await run('first-dose',{rd:'re',c0:c0.toFixed(3),tp:hm(t0-bf*60),mgd,inf,t0:hm(t0),c1:c1.toFixed(3),t1:hm(t0+(inf+after)*60),c2:c2.toFixed(3),t2:hm(t0+(inf+after+g)*60),wt});out.push({tab:'fd',re:1,k,vd,wt,...x})}
 fs.writeFileSync('patients.json',JSON.stringify(out));console.log('cases',out.length,'page errors',errs);await b.close()})();

@@ -36,15 +36,31 @@ function regimens({k,vd,kg,step=250,keep}){
   for(const tau of TAUS)out.push(at(Math.min(max,Math.max(step,near(GOAL*cl*tau/24,step))),tau));
   out.best=[...out].sort((a,b)=>Math.abs(a.auc-GOAL)-Math.abs(b.auc-GOAL))[0];return out;
 }
+/* Children, by the guideline's own method: the daily dose for an AUC of 500, divided at one interval, then checked.
+   The interval is the current one when there is one (tau), otherwise the one nearest to ln(40 / 10) / k + t.
+   One dose for each interval: if any reaches the trough goal (lo to hi), the one with the AUC closest to 500. If none does, the one
+   whose trough comes closest. Doses in the trough goal come first, then the method's own interval, then the trough closest to 10.
+   The guideline's 16-year-old on 1,500 mg q8h: no dose reaches 10, so the interval stays and the dose becomes 1,250 mg. */
+const nearTau=x=>TAUS.reduce((a,b)=>Math.abs(b-x)<=Math.abs(a-x)?b:a),inGoal=(t,lo,hi)=>{t=Math.round(t*10)/10;return t>=lo&&t<=hi};
+function pedRegimens({k,vd,step,tau,lo,hi}){
+  const cl=k*vd,max=down(CAP,step),at=(d,x)=>predict(d,x,autoInf(d),k,vd),calcT=t=>L(40/10)/k+t,far=t=>inGoal(t,lo,hi)?0:Math.min(Math.abs(t-lo),Math.abs(t-hi)),miss=r=>Math.abs(r.auc-GOAL);
+  const calc=calcT(autoInf(Math.min(max,near(GOAL*cl*nearTau(calcT(1))/24,step)))),pref=tau||nearTau(calc),out=[];
+  for(const x of TAUS){const u=cl*x/24,a=[];for(let d=Math.max(step,Math.ceil(400*u/step-1e-9)*step);d<=Math.min(max,600*u+1e-9);d+=step)a.push(at(d,x));
+    if(a.length)out.push(a.sort((p,q)=>far(p.tr)-far(q.tr)||miss(p)-miss(q))[0])}
+  const hit=out.length;if(!hit)for(const x of TAUS)out.push(at(Math.min(max,Math.max(step,near(GOAL*cl*x/24,step))),x));
+  out.sort((p,q)=>hit?!!far(p.tr)-!!far(q.tr)||(q.tau===pref)-(p.tau===pref)||far(p.tr)-far(q.tr)||Math.abs(p.tr-10)-Math.abs(q.tr-10):miss(p)-miss(q));
+  out.best=out[0];out.calc=calc;out.pref=pref;return out;
+}
 function loading(kg,lo,hi,bands){
   let a=near(lo*kg,250),b=down(hi*kg,250);
   if(bands&&kg<=60)b=Math.min(b,1500);
   b=Math.min(b,CAP);a=Math.min(a,CAP);if(b<a)b=a;return[a,b];
 }
 /* times in hours. first dose: end of infusion to C1, and C1 to C2 */
-function firstDose({mg,inf,c1,c2,after,gap}){
-  const k=L(c1/c2)/gap,cmax=c1/E(-k*after),vd=mg/inf*(1-E(-k*inf))/(k*cmax);
-  return{k,half:.693/k,cmax,vd,cl:k*vd,tdd:k*vd*GOAL};
+/* a re-dose: c0 is the level drawn "before" hours ahead of the dose. What is left of it is taken off the peak */
+function firstDose({mg,inf,c1,c2,after,gap,c0=0,before=0}){
+  const k=L(c1/c2)/gap,cmax=c1/E(-k*after),left=c0*E(-k*(before+inf)),vd=mg/inf*(1-E(-k*inf))/(k*(cmax-left));
+  return{k,half:.693/k,cmax,left,vd,cl:k*vd,tdd:k*vd*GOAL};
 }
 /* steady state: gap = T', toTr = C2 draw to the true trough */
 function steady({mg,tau,inf,c1,c2,after,gap,toTr}){
@@ -61,5 +77,5 @@ function trough({mg,tau,inf,c,t,vd}){
 }
 function neonate(gaW,gaD,days){const pma=gaW*7+gaD+days,w=Math.floor(pma/7);return{w,d:pma%7,tau:w<=28?(days<=14?18:12):w<=43?(days<=14?12:8):6}}
 function child(yrs,deep){return yrs<9?{day:deep?90:70,tau:6}:yrs<13?{day:deep?70:60,tau:6}:yrs<17?(deep?{day:70,tau:6}:{day:60,tau:8}):{adult:true}}
-window.PK={trOff,trOk,crcl,kFromCrcl,predict,regimens,loading,firstDose,steady,trough,popVd,neonate,child,autoInf};
+window.PK={trOff,trOk,inGoal,pedRegimens,crcl,kFromCrcl,predict,regimens,loading,firstDose,steady,trough,popVd,neonate,child,autoInf};
 

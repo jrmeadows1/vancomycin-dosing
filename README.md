@@ -9,7 +9,7 @@ Once installed, it works with no signal.
 ## What each tab does
 
 - **Start:** loading dose, and a starting regimen from CrCl. Also covers AKI, hemodialysis and CRRT.
-- **First dose:** a regimen from two levels after the first dose.
+- **First dose:** a regimen from two levels after the first dose, or after a later dose if you add the level before it.
 - **Steady state:** AUC on the current dose, and a new dose if it needs one. Takes two levels, or a trough alone as an estimate.
 - **Peds:** starting doses for neonates and children.
 
@@ -22,6 +22,8 @@ Once installed, it works with no signal.
 3. q8h, q12h or q24h before q6h, q18h or q36h
 4. Trough closest to 10 to 15 mcg/mL
 5. 10 to 20 mg/kg actual weight
+
+On First dose and Steady state, children follow the UK HealthCare method instead: the daily dose for an AUC of 500, at the current or calculated interval, with a trough goal set by the infection.
 
 The dose list ranks every dose with an AUC of 400 to 600 and a trough of 10 to 20 this way, across all intervals, and shows the best 5 in order. If none does, it shows the closest one and says so.
 

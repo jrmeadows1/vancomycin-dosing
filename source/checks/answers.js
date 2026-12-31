@@ -18,19 +18,38 @@ const T=[ // tab, entries, what the answer bar must show
 ['first-dose',{wt:80,mgd:2000,inf:2,t0:'1000',c1:40,t1:'1400',c2:2,t2:'1600'},"These levels and times don't fit together"],
 ['steady-state',{pat:'tr',age:60,wt:80,smg:1000,iv:12,sinf:1,tl:'0600',s2:15,ts2:'1730'},'AUC now, estimated 525 at goal Keep 1,000 mg q12h'],
 ['steady-state',{pat:'tr',age:60,wt:80,smg:1000,iv:12,sinf:1,tl:'0600',s2:15,ts2:'0900'},'Check the draw time'],
+// a re-dose with 16 on board: k 0.02 and Vd 56 L in, 9.7 h of decay to 20 out. Next dose times. The guideline's 16-year-old
+['first-dose',{rd:'re',c0:16,tp:'0600',wt:80,mgd:1000,inf:1,t0:'0800',c1:31.5,t1:'1100',c2:21.1,t2:'0700'},'Dose by level Level under 20 0940 Half-life 34.6 h'],
+['first-dose',{rd:'re',c0:50,tp:'0600',wt:80,mgd:1000,inf:1,t0:'0800',c1:31.5,t1:'1100',c2:21.1,t2:'0700'},"These levels don't fit together"],
+['first-dose',{rd:'re',wt:80,mgd:1000,inf:1,t0:'0800',c1:31.5,t1:'1100',c2:21.1,t2:'0700'},'Still needs level before the dose and its draw time'],
+['first-dose',{wt:84,mgd:2000,inf:2,t0:'0800',c1:32,t1:'1200',c2:19,t2:'2000'},'Give 750 mg q12h','Level falls to the new trough, 12.7 0210 +1 day'],
+['steady-state',{pat:'post',smg:1500,iv:8,sinf:1.5,ts0:'0256',s1:35.8,ts1:'0611',s2:11.8,ts2:'1017',wt:86.5,whos:'ped'},'Still needs infection'],
+['steady-state',{pat:'post',smg:1500,iv:8,sinf:1.5,ts0:'0256',s1:35.8,ts1:'0611',s2:11.8,ts2:'1017',wt:86.5,whos:'ped',trg:'bone'},'New 1,250 mg q8h','No dose meets both goals. Closest:'],
+['start',{kid:'aki',wt:84,ht:70},'Load 2,000 to 2,500 mg once','Each 500 mg raises the level by about 8.5 mcg/mL'],
+['start',{kid:'hd',wt:84},'Load 2,000 mg once','Each 500 mg raises the level by about 8.5 mcg/mL'],
+['start',{age:84,sex:'f',wt:58,ht:62,scr:1.6},'Then dose by level','Each 500 mg raises the level by about 12.3 mcg/mL'],
+['pediatric',KID(10,30),'Give 450 mg q6h','Trough, other infections 7 mcg/mL or higher'],
 ['pediatric',NEO(28,0,5,1),'Give 15 mg q18h'],['pediatric',NEO(25,0,21,1),'Give 15 mg q12h'],['pediatric',NEO(27,0,16,1),'Give 15 mg q8h'],
 ['pediatric',NEO(40,0,20,4),'Give 60 mg q8h'],['pediatric',NEO(40,0,10,4),'Give 60 mg q12h'],['pediatric',NEO(40,0,35,4),'Give 60 mg q6h'],
 ['pediatric',KID(6,20),'Give 350 mg q6h'],['pediatric',KID(6,20,'deep'),'Give 450 mg q6h'],['pediatric',KID(10,30),'Give 450 mg q6h'],['pediatric',KID(10,30,'deep'),'Give 525 mg q6h'],
 ['pediatric',KID(14,50),'Give 1,000 mg q8h'],['pediatric',KID(14,50,'deep'),'Give 875 mg q6h'],['pediatric',KID(6,20,'std','cpb'),'Give 300 mg q12h'],['pediatric',KID(6,20,'std','hf'),'Give 300 mg every 8 to 12 h']];
 (async()=>{const b=await chromium.launch(),errs=[];const p=await b.newPage({viewport:{width:390,height:780}});p.on('pageerror',e=>errs.push(e.message));await p.goto(PAGE);await p.waitForTimeout(200);let bad=0;
-for(const [tab,o,want] of T){const got=await p.evaluate(async([tab,o])=>{if(location.hash!=='#'+tab){location.hash=tab;await new Promise(r=>setTimeout(r,40))}document.querySelector('#clear').click();const x=document.querySelector(`[data-t="${tab}"]`);
+for(const [tab,o,want,also] of T){const got=await p.evaluate(async([tab,o])=>{if(location.hash!=='#'+tab){location.hash=tab;await new Promise(r=>setTimeout(r,40))}document.querySelector('#clear').click();const x=document.querySelector(`[data-t="${tab}"]`);
  for(const [k,v] of Object.entries(o)){const e=[...x.querySelectorAll(`[data-k="${k}"]`)].find(y=>y.type!=='radio'||y.value===String(v));if(e.type==='radio')e.checked=true;else e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}))}document.querySelectorAll('#ans button').forEach(e=>e.remove());return document.querySelector('#ans').innerText.replace(/\s+/g,' ')},[tab,o]);
+ if(also){const all=(await p.evaluate(t=>document.querySelector(`[data-t="${t}"] .out`).innerText,tab)).replace(/\s+/g,' ');if(!all.includes(also)){bad++;console.log('WRONG below the bar',tab,JSON.stringify(o),'\n   want',also,'\n   got ',all.slice(0,900))}}
  if(!got.includes(want)){bad++;console.log('WRONG',tab,JSON.stringify(o),'\n   want',want,'\n   got ',got)}}
 // the sample patients must give the answer their note promises
 for(const tab of ['first-dose','steady-state']){await p.evaluate(t=>location.hash=t,tab);await p.waitForTimeout(40);await p.evaluate(()=>document.querySelector('#clear').click());
  const [note,got]=await p.evaluate(t=>{const x=document.querySelector(`[data-t="${t}"]`);x.querySelector('[data-act=ex]').click();return[x.querySelector('.ex').textContent,document.querySelector('#ans').innerText+' '+x.querySelector('.math').textContent].map(s=>s.replace(/\s+/g,' '))},tab);
  const want=[/[\d,]+ mg q\d+h/,/(?<=peak )[\d.]+\d/,/(?<=trough )[\d.]+\d/,/(?<=k )[\d.]+\d/,/(?<=Vd )[\d.]+\d/,/(?<=AUC )\d+/].map(r=>(r.exec(note)||[])[0]).filter(Boolean);
  for(const x of want)if(!got.includes(x)){bad++;console.log('WRONG sample patient',tab,'promises',x)}if(want.length<3){bad++;console.log('WRONG sample note not read',note)}}
+// the last patient's creatinine: shown on the levels screens, taken off with one tap, and brought back with Undo. The weight and levels stay
+{const enter=(tab,o)=>p.evaluate(async([tab,o])=>{location.hash=tab;await new Promise(r=>setTimeout(r,40));const x=document.querySelector(`[data-t="${tab}"]`);for(const [k,v] of Object.entries(o)){const e=[...x.querySelectorAll(`[data-k="${k}"]`)].find(y=>y.type!=='radio'||y.value===String(v));if(e.type==='radio')e.checked=true;else e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}))}},[tab,o]);
+ await p.evaluate(()=>document.querySelector('#clear').click());await enter('start',{age:84,sex:'f',wt:58,ht:62,scr:1.6});await enter('steady-state',{pat:'post',smg:1250,iv:12,sinf:1.5,ts0:'0900',s1:31,ts1:'1230',s2:11,ts2:'2030',wt:82});
+ const box='[data-t="steady-state"] ',cmp=p.locator(box+'[data-cmp]'),warn=()=>p.locator(box+'[data-o=w]').innerText();const say=(ok,t)=>{if(!ok){bad++;console.log('WRONG comparison with Start:',t)}};
+ say((await cmp.innerText()).replace(/\s+/g,' ').startsWith('Compared with a CrCl of 31 from the Start tab: 84 years, female, creatinine 1.6.'),await cmp.innerText());say(/CrCl of 31 predicts/.test(await warn()),'no warning');
+ await p.click(box+'[data-act=nocmp]');say(!await cmp.isVisible(),'still shown');say(!/CrCl of/.test(await warn()),'still warned');say(await p.inputValue('#wt-t')==='82'&&await p.inputValue('#s1')==='31','weight or level lost');
+ await p.click('#undo button');say(await cmp.isVisible(),'not back after Undo');await p.selectOption('#whos','ped');say(!await cmp.isVisible(),'adult CrCl used for a child')}
 // infusion times: filled in when a dose is typed, and shown for a dose set by hand
 const HOURS={250:'1',500:'1',750:'1',1000:'1',1250:'1.5',1500:'2',1750:'2',2000:'2',2250:'2.25',2500:'2.5'};
 const set=(sel,v,ev)=>p.evaluate(([sel,v,ev])=>{const e=document.querySelector(sel);e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))},[sel,v,ev]);

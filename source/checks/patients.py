@@ -10,9 +10,11 @@ bad=[];lists=0;caps=0;below=0;near=0;listed=[]
 for d in D:
     L=d['L'];a=d['ans']
     if d['tab'] in('fd','ss'):
+        re_=d.get('re')
         if 'Elimination rate, k' not in L: bad.append((d['tab'],a,d['k'],d['vd']));continue
         k=f(L['Elimination rate, k']);vd=f(L['Volume, Vd']);cl=f(L['Clearance, Cl'])
         add(d['tab']+' k recovered vs true',abs(k/d['k']-1));add(d['tab']+' Vd recovered vs true',abs(vd/d['vd']-1));add(d['tab']+' Cl recovered vs true',abs(cl/(d['k']*d['vd'])-1))
+        if re_: add('re-dose k recovered vs true',abs(k/d['k']-1));add('re-dose Vd recovered vs true',abs(vd/d['vd']-1))
         if d['tab']=='ss': add('ss AUC now vs simulated curve area',abs(f(L['AUC now'])/d['trueAUC']-1))
         K,V=d['k'],d['vd']
     else:

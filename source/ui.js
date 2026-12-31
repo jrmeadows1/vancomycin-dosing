@@ -20,8 +20,8 @@ const keys=(p,kg,x)=>`<i>k</i>\u00a0${d3(p.k)}${x?` (CrCl predicts\u00a0${d3(x.k
 
 /* ---------- entries ---------- */
 const LIM={age:[17,110,'years'],wt:[30,350,'kg'],scr:[.2,15,'mg/dL'],mgd:[100,4000,'mg'],inf:[.5,6,'hours'],c1:[1,150,'mcg/mL'],c2:[1,150,'mcg/mL'],pwt:[.3,250,'kg'],gaw:[22,43,'weeks'],gad:[0,6,'days'],pna:[0,180,'days'],page:[0,18,''],pht:[40,200,'cm'],pscr:[.1,10,'mg/dL']};
-LIM.smg=LIM.mgd;LIM.sinf=LIM.inf;LIM.s1=LIM.c1;LIM.s2=LIM.c2;
-const DEF={kid:'stable',htu:'in',hdt:'after',hdp:'high',c2d:'0',iv:'12',pat:'pre',who:'adult',whos:'adult',pk:'neo',pu:'y',ind:'std',chd:'no'};
+LIM.smg=LIM.mgd;LIM.sinf=LIM.inf;LIM.s1=LIM.c1;LIM.s2=LIM.c2;LIM.c0=LIM.c1;
+const DEF={kid:'stable',htu:'in',hdt:'after',hdp:'high',c2d:'0',iv:'12',pat:'pre',who:'adult',whos:'adult',rd:'first',trg:'',pk:'neo',pu:'y',ind:'std',chd:'no'};
 /* in or cm is the only thing remembered from one patient to the next */
 let unit='in';try{if(localStorage.getItem('vanc-htu')==='cm')unit='cm'}catch{}
 const blank=()=>({...DEF,htu:unit});
@@ -34,7 +34,10 @@ const UN=(k,label,uk,us,o={})=>`<div class="f ${o.c||''}" data-f="${k}"><label f
 const G=(h,x)=>`<div class="grp">${h?`<h3>${h}</h3>`:''}<div class="g">${x}</div></div>`;
 const LV=(n,k,tk,label)=>`<div class="lv" data-lv="${n}">${F(k,label,{u:'mcg/mL'})}${F(tk,'Drawn at',{t:1})}${GAP(tk)}</div>`;
 const isPed=()=>S.t==='first-dose'?S.v.who==='ped':S.t==='steady-state'&&S.v.whos==='ped'&&S.v.pat!=='tr';
-const GAP=k=>`<p class="gap" data-gap="${k}"></p>`,WHO=[['adult','Adult'],['ped','Child']];
+const GAP=k=>`<p class="gap" data-gap="${k}"></p>`,WHO=[['adult','Adult'],['ped','Under 17']];
+/* trough goals for children, by infection */
+const GOALS={cns:{lo:15,hi:20,t:'15 to 20',n:'CNS infection'},bone:{lo:10,hi:20,t:'10 to 20',n:'Bone, joint or MRSA lung infection'},other:{lo:7,hi:Infinity,t:'7 or higher',n:'Other infections'}};
+const TRG=id=>SEL('trg','Infection and trough goal',[['','Choose one'],['cns','CNS: 15 to 20'],['bone','Bone/joint, MRSA lung: 10 to 20'],['other','Other: 7 or higher']],{id,c:'w'}),CMP='<div class="cmp w" data-cmp hidden></div>';
 const TASKS={
 'start':{ask:'Enter patient details',f:
   G('',SEG('kid','Kidney function',[['stable','Stable'],['aki','AKI'],['hd','HD'],['crrt','CRRT']]))+
@@ -43,15 +46,15 @@ const TASKS={
   G('Dialysis',SEG('hdt','Dose given',[['after','After dialysis'],['during','During dialysis']])+SEG('hdp','Dialyzer permeability',[['high','High'],['low','Low']])),
   ex:{kid:'stable',age:'45',sex:'m',ht:'177.8',htu:'cm',wt:'100',scr:'1'},exn:"Sample patient. The worked example loads 2,500 mg."},
 'first-dose':{ask:'Enter the dose and two levels',f:
-  G('First dose',F('mgd','Dose',{u:'mg'})+F('inf','Infused over',{u:'h'})+F('t0','Started at',{t:1}))+
+  G('Dose',SEG('rd','This dose was',[['first','The first dose'],['re','A re-dose']])+LV(0,'c0','tp','Level before it')+F('mgd','Dose',{u:'mg'})+F('inf','Infused over',{u:'h'})+F('t0','Started at',{t:1}))+
   G('Levels',LV(1,'c1','t1','C1, peak')+LV(2,'c2','t2','C2, random')+
   SEL('c2d','C2 was drawn',[[0,'under 24 h after C1'],[1,'24 to 48 h after C1'],[2,'48 to 72 h after C1']],{c:'w row'}))+
-  G('Patient',F('wt','Actual weight',{id:'wt-f',u:'kg',c:'h'})+SEL('who','Dosing for',WHO,{c:'h'})),
+  G('Patient',F('wt','Actual weight',{id:'wt-f',u:'kg',c:'h'})+SEL('who','Dosing for',WHO,{c:'h'})+TRG('trg-f')+CMP),
   ex:{wt:'100',mgd:'2500',inf:'2.5',t0:'0730',c1:'39.5',t1:'1200',c2:'13.5',t2:'2200',c2d:'0',who:'adult'},exn:"Sample patient. Expected answer: 1,250 mg q12h, k 0.107, Vd 44.8 L, peak 35.6, trough 11.5."},
 'steady-state':{ask:'Enter the current dose and two levels',f:
   G('Current dose',F('smg','Dose',{u:'mg',c:'h'})+SEL('iv','Every',TAUS.map(n=>[n,n+' h']),{c:'h'})+F('sinf','Infused over',{u:'h',c:'h'})+F('ts0','Started at',{t:1,c:'h'})+F('tl','Dose before trough',{t:1,c:'h'}))+
   G('Levels',SEG('pat','Which levels',[['pre','Trough, dose, peak'],['post','Both after one dose'],['tr','Trough only']])+LV(2,'s2','ts2','C2, trough')+LV(1,'s1','ts1','C1, peak'))+
-  G('Patient',F('age','Age',{id:'age-t',u:'years',c:'h'})+F('wt','Actual weight',{id:'wt-t',u:'kg',c:'h'})+SEL('whos','Dosing for',WHO,{c:'h'})),
+  G('Patient',F('age','Age',{id:'age-t',u:'years',c:'h'})+F('wt','Actual weight',{id:'wt-t',u:'kg',c:'h'})+SEL('whos','Dosing for',WHO,{c:'h'})+TRG('trg-s')+CMP),
   ex:{wt:'100',smg:'1500',iv:'12',sinf:'1.5',pat:'pre',s2:'12.5',ts2:'1030',ts0:'1100',s1:'38.8',ts1:'1430',whos:'adult'},exn:"Sample patient. Expected answer: AUC 660, then 750 mg q8h for an AUC of 495, peak 32.1, trough 11.9."},
 'pediatric':{ask:'Enter age and weight',f:
   G('',SEG('pk','Dosing table',[['neo','Neonate'],['kid','Child']]))+
@@ -65,13 +68,13 @@ $('#tasks').innerHTML=Object.entries(TASKS).map(([id,t])=>`<div class="task" dat
 const SHOW={
  'start':v=>({stable:'age sex ht wt scr',aki:'ht wt',hd:'wt hdt hdp',crrt:'wt'})[v.kid],
  'pediatric':v=>({neo:'gaw gad pna pwt',kid:'page pwt ind chd pht pscr'})[v.pk],
- 'first-dose':()=>null,
- 'steady-state':v=>'smg iv sinf pat s2 ts2 wt '+(v.pat==='tr'?'tl age':'ts0 s1 ts1 whos')};
-const NAME={age:'age',tl:'dose time',sex:'sex',ht:'height',wt:'weight',scr:'creatinine',mgd:'first dose',inf:'infusion time',t0:'start time',c1:'C1',t1:'C1 time',c2:'C2',t2:'C2 time',smg:'dose',sinf:'infusion time',s1:'C1',ts1:'C1 time',s2:'C2',ts2:'C2 time',ts0:'dose start',pwt:'weight',gaw:'weeks at birth',pna:'age in days',page:'age'};
-const TIMES=['tl','t0','t1','t2','ts0','ts1','ts2'];
+ 'first-dose':v=>'rd mgd inf t0 c1 t1 c2 t2 c2d wt who'+(v.rd==='re'?' c0 tp':'')+(v.who==='ped'?' trg':''),
+ 'steady-state':v=>'smg iv sinf pat s2 ts2 wt '+(v.pat==='tr'?'tl age':'ts0 s1 ts1 whos'+(v.whos==='ped'?' trg':''))};
+const NAME={age:'age',tl:'dose time',sex:'sex',ht:'height',wt:'weight',scr:'creatinine',mgd:'dose',c0:'level before the dose',tp:'its draw time',trg:'infection',inf:'infusion time',t0:'start time',c1:'C1',t1:'C1 time',c2:'C2',t2:'C2 time',smg:'dose',sinf:'infusion time',s1:'C1',ts1:'C1 time',s2:'C2',ts2:'C2 time',ts0:'dose start',pwt:'weight',gaw:'weeks at birth',pna:'age in days',page:'age'};
+const TIMES=['tl','tp','t0','t1','t2','ts0','ts1','ts2'];
 function val(k){ /* {n} good, {miss} empty, {err} bad */
   const raw=(S.v[k]??'').toString().trim();if(!raw)return{miss:1};
-  if(k==='sex')return{n:raw};
+  if(k==='sex'||k==='trg')return{n:raw};
   if(TIMES.includes(k)){const c=clock(raw);return c==null?(raw.length<3?{miss:1}:{err:'Use 24-hour time, like 0730'}):{n:c}}
   const t=raw.replace(/^(\d),(\d{3})$/,'$1$2');if(!/^\d*\.?\d+$|^\d+\.$/.test(t))return{err:'Enter a number'};
   const n=+t;
@@ -96,20 +99,21 @@ const stats=(r,kg)=>{const s=st(r.auc);return cells([[`AUC, <em>${s[0]==='ok'?s[
 
 /* ---------- regimens ---------- */
 let CH=null;
-/* both goals, as shown on screen: AUC of 400 to 600 and trough of 10 to 20 */
-const TOP=5,meets=o=>o.auc>=399.5&&o.auc<=600.5&&trOk(o.tr);
+/* both goals, as shown on screen: AUC of 400 to 600 and trough of 10 to 20. In children the trough goal goes by infection */
+const TOP=5;
 function chooser({k,vd,ped,kg,step=250,cur,now,keep,slow}){
-  const opts=regimens({k,vd,kg,step,keep}),base=cur||opts.best,m=S.reg[S.t]&&{...S.reg[S.t],mg:Math.min(S.reg[S.t].mg,CAP)};
+  const goal=ped?GOALS[S.v.trg]:{lo:10,hi:20},tOk=t=>inGoal(t,goal.lo,goal.hi),meets=o=>o.auc>=399.5&&o.auc<=600.5&&tOk(o.tr);
+  const opts=ped?pedRegimens({k,vd,step,tau:keep,lo:goal.lo,hi:goal.hi}):regimens({k,vd,kg,step,keep}),plan=ped?{goal,calc:opts.calc,pref:opts.pref,now:keep}:null,base=cur||opts.best,m=S.reg[S.t]&&{...S.reg[S.t],mg:Math.min(S.reg[S.t].mg,CAP)};
   /* the current dose keeps the peak and trough that came from the patient's own levels */
   const own=(o,t=0)=>now&&o.mg===now.mg&&o.tau===now.tau&&(!t||t===now.t)?{...o,t:now.t,pk:now.pk,tr:now.tr,from:now.from}:o;
   opts.forEach((o,i)=>{opts[i]=own(o)});
   const r=m?own(predict(m.mg,m.tau,m.t||autoInf(m.mg),k,vd),m.t):own({...base}),good=opts.filter(o=>meets(o)&&!(now&&o.mg===now.mg&&o.tau===now.tau)),fits=good.length>0,level=!!slow&&!m&&!cur;CH={r,step,ped};
-  if(level&&!fits)return{t:'',adj:'',r,n:[],w:[],level,fits};
+  if(level&&!fits)return{t:'',adj:'',r,n:[],w:[],level,fits,plan};
   /* list the best doses that meet both goals, best first. The current dose has its own row. If none does, list the closest one and say so.
      A dose set by hand that meets both goals but isn't among the best goes last */
   const same=o=>!level&&o.mg===r.mg&&o.tau===r.tau,list=fits?good.slice(0,TOP):cur?[]:[own({...opts.best})],rows=!level&&meets(r)&&!list.some(same)&&!(now&&same(now))?[...list,r]:list;
   const head=level?'Schedules that meet both goals':fits?'Best doses that meet both goals':cur?'No other dose meets both goals':'No dose meets both goals. Closest:',nowOn=now&&same(now)&&!rows.some(same);
-  const ts=[...new Set([1,1.25,1.5,1.75,2,2.25,2.5,3,r.t])].sort((a,b)=>a-b),cell=a=>`<td${a<399.5||a>600.5?' class="off"':''}>${num(a)}</td>`,low=a=>`<td${!trOk(a)?' class="off"':''}>${d1(a)}</td>`;
+  const ts=[...new Set([1,1.25,1.5,1.75,2,2.25,2.5,3,r.t])].sort((a,b)=>a-b),cell=a=>`<td${a<399.5||a>600.5?' class="off"':''}>${num(a)}</td>`,low=a=>`<td${!tOk(a)?' class="off"':''}>${d1(a)}</td>`;
   const t=`<section><h2>${head}</h2><table class="reg"><thead><tr><th>Tap to pick</th><th>mg/kg</th><th>AUC</th><th>Peak</th><th>Trough</th></tr></thead><tbody>${now?`<tr data-now${nowOn?' data-on':''}><td>${now.mg<=CAP?`<button type="button" id="opn" data-act="op" data-mg="${now.mg}" data-tau="${now.tau}" aria-pressed="${same(now)}">Now ${num(now.mg)}\u00a0q${now.tau}h</button>`:`<span>Now ${num(now.mg)}\u00a0q${now.tau}h</span>`}</td><td>${d1(now.mg/kg)}</td>${cell(now.auc)}<td>${d1(now.pk)}</td>${low(now.tr)}</tr>`:''}${rows.map((o,i)=>`<tr${same(o)?' data-on':''}><td><button type="button" id="op${i}" data-act="op" data-mg="${o.mg}" data-tau="${o.tau}" aria-pressed="${same(o)}">${num(o.mg)}<span class="mg"> mg</span> q${o.tau}h</button></td><td>${d1(o.mg/kg)}</td>${cell(o.auc)}<td>${d1(o.pk)}</td>${low(o.tr)}</tr>`).join('')}</tbody></table></section>`;
   const adj=`<div class="adj f"><div><label for="rmg">Dose, mg</label><div class="step"><button type="button" id="dn" data-act="dn" aria-label="Lower the dose">−</button><input id="rmg" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="${r.mg}"><button type="button" id="up" data-act="up" aria-label="Raise the dose"${r.mg>=CAP?' disabled':''}>+</button></div></div><div><label for="rtau">Every</label><select id="rtau">${TAUS.map(n=>`<option value="${n}"${n===r.tau?' selected':''}>${n} h</option>`).join('')}</select></div><div><label for="rt">Infuse over</label><select id="rt">${ts.map(n=>`<option value="${n}"${n===r.t?' selected':''}>${n} h</option>`).join('')}</select></div></div>`;
   const w=[];
@@ -117,33 +121,41 @@ function chooser({k,vd,ped,kg,step=250,cur,now,keep,slow}){
   const T=r.from?`${r.from} trough`:'Predicted trough';
   const tr=Math.round(r.tr*10)/10;
   if(tr>20)w.push(`${T} is ${d1(r.tr)}, above 20.`);
-  else if(tr<10)w.push(`${T} is ${d1(r.tr)}, below 10.`);
+  else if(tr<goal.lo)w.push(`${T} is ${d1(r.tr)}, below ${goal.lo}.`);
   const n=r.tau>24&&!level?['The AUC for an interval over 24 hours is a daily average. The first 24 hours run higher.']:[];
   if(tr>15&&tr<=20&&!level)n.unshift(`${T} is ${d1(r.tr)}. AKI risk rises above 15.`);
-  if(wtOff(r.mg/kg)&&!level)(m?w:n).unshift(`This is ${d1(r.mg/kg)} mg/kg per dose, outside the preferred 10 to 20.`);
-  return{t,adj,r,n,w:level?[]:w,mine:!!m,kept:!m&&!!cur,level,fits};
+  if(!ped&&wtOff(r.mg/kg)&&!level)(m?w:n).unshift(`This is ${d1(r.mg/kg)} mg/kg per dose, outside the preferred 10 to 20.`);
+  return{t,adj,r,n,w:level?[]:w,mine:!!m,kept:!m&&!!cur,level,fits,plan};
 }
 /* the steps every regimen shares */
+/* children: how the interval was reached */
+const pedTau=(p,ch,r=ch.r,c=ch.plan)=>row('Interval',`q${r.tau}h`,ch.kept?'':`${fr('ln(40 / 10)',K)} + <i>t</i> = ${fr('ln(4)',d3(p.k))} + ${trim(c.calc-L(4)/p.k)} = ${hr(r1(c.calc))}`,
+  ch.mine?'Your choice':ch.kept?'The current dose, kept because its AUC is at goal':r.tau===c.now?'The current interval, with the daily dose changed in proportion to the AUC':r.tau===c.pref?'The standard interval closest to the calculated one':`${c.now?'The current interval':'The interval closest to that'} has no dose that meets both goals. This one does, with the trough closest to 10`);
 const regMath=(p,ch,kg,r=ch.r)=>[
-  row('Interval',`q${r.tau}h`,'',ch.mine?'Your choice':ch.kept?'The current dose, kept because its AUC is at goal':'AUC of 400 to 600 and trough of 10 to 20, then q8h, q12h or q24h, then the trough closest to 10 to 15, then 10 to 20 mg/kg'),
+  ...(ch.plan?[row('Trough goal',ch.plan.goal.t,'',ch.plan.goal.n)]:[]),
+  ch.plan?pedTau(p,ch):row('Interval',`q${r.tau}h`,'',ch.mine?'Your choice':ch.kept?'The current dose, kept because its AUC is at goal':'AUC of 400 to 600 and trough of 10 to 20, then q8h, q12h or q24h, then the trough closest to 10 to 15, then 10 to 20 mg/kg'),
   row('Dose for an AUC of 500',mg(p.tdd*r.tau/24),`${fr('daily dose × '+TAU,'24')} = ${fr(`${num(p.tdd)} × ${r.tau}`,'24')}`,`Using ${mg(r.mg)}${kg?`, ${d1(r.mg/kg)} mg/kg`:''}, over ${hr(r.t)}`),
   row('AUC of the chosen regimen',num(r.auc),`${fr('dose given per day','Cl')} = ${fr(num(r.day),d2(p.cl))}`),
   ...(r.from?[row('Peak and trough on this dose',`${d1(r.pk)} and ${d1(r.tr)}`,'',r.from==='Measured'?'The true peak and trough above':'From the trough and the k above')]:[
   row('Predicted peak',d1(r.pk)+' mcg/mL',`${fr(`(dose / <i>t</i>) × (1 − ${ex('<i>kt</i>')})`,`${K} × ${VD} × (1 − ${ex('<i>kτ</i>')})`)} = ${fr(`${num(r.mg/r.t)} × (1 − ${ex(`${d3(p.k)} × ${trim(r.t)}`)})`,`${d3(p.k)} × ${d1(p.vd)} × (1 − ${ex(`${d3(p.k)} × ${r.tau}`)})`)}`),
   row('Predicted trough',d1(r.tr)+' mcg/mL',`peak × ${ex('<i>k</i>(<i>τ</i> − <i>t</i>)')} = ${d1(r.pk)} × ${ex(`${d3(p.k)} × ${trim(r.tau-r.t)}`)}`)])];
 const isSlow=k=>k<=kFromCrcl(30.49);
-const slow=(k,ch)=>!isSlow(k)?[]:[ch.level?`Clearance this slow matches a CrCl of 30 or below, so dose by level. ${ch.fits?'If you need a schedule, tap one in the table.':'No schedule meets both the AUC and trough goals.'}`:'Clearance this slow matches a CrCl of 30 or below, where scheduled doses aren\'t recommended. Consider dosing by level.'];
+const slow=(k,ch)=>!isSlow(k)?[]:ch.plan?[`Clearance is slow. The calculated interval is ${num(ch.plan.calc)} h, longer than any schedule here, so ${ch.level?`dose by level.${ch.fits?' If you need a schedule, tap one in the table.':''}`:'consider extending the interval or dosing by level.'}`]:[ch.level?`Clearance this slow matches a CrCl of 30 or below, so dose by level. ${ch.fits?'If you need a schedule, tap one in the table.':'No schedule meets both the AUC and trough goals.'}`:'Clearance this slow matches a CrCl of 30 or below, where scheduled doses aren\'t recommended. Consider dosing by level.'];
 /* the answer bar when there is no schedule to give: when the level is low enough to dose again */
 const byLevel=(from,t,p)=>`<p><b>Dose by level</b></p>`+cells([['Level under 20',from<20?'Now':at(t,L(from/20)/p.k)],['Half-life',d1(p.half)+' h']]).replace('cells','cells two');
 const vdWarn=(vd,kg)=>+d2(vd/kg)<.5||+d2(vd/kg)>.9?[`Vd is ${d2(vd/kg)} L/kg. The usual range is 0.5 to 0.9, so recheck the dose, times and levels.`]:[];
 /* a half-life near an hour, or a volume a patient can't have, means a mistyped level or time */
 const impossible=(p,kg)=>p.k>.6||p.vd/kg<.1||p.vd/kg>2?{...stop('These levels and times don\'t fit together'),w:[`They work out to a half-life of ${p.half<.05?'under 0.1':d1(p.half)} h and a Vd of ${d2(p.vd/kg)} L/kg, which isn't possible. Recheck the dose, times and levels.`]}:null;
 const fall=(from,t,k,label)=>[20,15,10].filter(x=>from>x).map(x=>{const h=L(from/x)/k;return row(`Level falls to ${x} mcg/mL`,at(t,h),'',`${d1(h)} h after ${label}`)});
+/* when a new dose can start: the time the level gets down to that dose's own trough, with 20, 15 and 10 as well when the level is high */
+const starts=(from,t,k,label,tr,high)=>[...(high?[20,15,10]:[]).filter(x=>from>x&&Math.abs(x-tr)>=1),tr].sort((a,b)=>b-a).map(x=>{const h=L(from/x)/k,own=x===tr;return row(own?`Level falls to the new trough, ${d1(x)}`:`Level falls to ${x} mcg/mL`,h<=.05?'Now':at(t,h),'',h<=.05?`It was already there at ${label}`:`${d1(h)} h after ${label}${own?', with no more doses':''}`)});
 /* the card above the dose table: when the level gets low enough, and what a dose adds when dosing by level */
 const fallCard=(title,rows,ch,vd)=>ch.level?led('Dosing by level',[...rows,row('Each 500 mg raises the level by',d1(500/vd)+' mcg/mL',`${fr('dose',VD)} = ${fr('500',d1(vd))}`)]):rows.length?led(title,rows):'';
 /* what CrCl would have predicted, when the Start tab has been filled in */
-function expected(){if(S.v.kid!=='stable')return null;const r=need(['age','sex','ht','wt','scr']);if(!r.ok)return null;const c=crcl({age:r.o.age,sex:r.o.sex,cm:r.o.ht,kg:r.o.wt,scr:r.o.scr});return{c:c.v,k:kFromCrcl(c.v)}}
-const kSub=(p,x)=>`Half-life ${d1(p.half)} h${x?`. Expected from CrCl of ${num(x.c)}: <i>k</i> ${d3(x.k)}, half-life ${d1(.693/x.k)} h`:'. Fill in the Start tab to compare with CrCl.'}`;
+function expected(){if(S.v.kid!=='stable'||isPed()||S.t==='pediatric')return null;const r=need(['age','sex','ht','wt','scr']);if(!r.ok)return null;const c=crcl({age:r.o.age,sex:r.o.sex,cm:r.o.ht,kg:r.o.wt,scr:r.o.scr});return{c:c.v,k:kFromCrcl(c.v)}}
+const kSub=(p,x)=>`Half-life ${d1(p.half)} h${x?`. Expected from CrCl of ${num(x.c)}: <i>k</i> ${d3(x.k)}, half-life ${d1(.693/x.k)} h`:isPed()?'':'. Fill in the Start tab to compare with CrCl.'}`;
+/* what a dose adds before any levels: a typical Vd */
+const raises=kg=>row('Each 500 mg raises the level by about',d1(500/(.7*kg))+' mcg/mL',`${fr('500 mg',`0.7 L/kg × ${kg} kg`)}`,'From a typical Vd');
 /* measured k far from what CrCl predicts: 2-fold either way */
 const kWarn=(p,x)=>{if(!x)return[];const f=p.k/x.k;return f>2||f<.5?[`Measured k is ${d3(p.k)}, but a CrCl of ${num(x.c)} predicts ${d3(x.k)}. Recheck the levels, times and creatinine.`]:[]};
 
@@ -164,19 +176,19 @@ const OUT={
     const T={after:{high:[25,10,10],low:[25,7.5,7.5]},during:{high:[35,10,15],low:[30,7.5,10]}}[v.hdt][v.hdp],kg=r.o.wt,ld=Math.min(CAP,near(T[0]*kg,250)),a=Math.min(CAP,near(T[1]*kg,250)),b=Math.min(CAP,Math.max(a,near(T[2]*kg,250))),per=T[1]===T[2]?T[1]:T[1]+' to '+T[2];
     return{a:line('Load',mg(ld)+' once',1)+line('Then',span(a,b))+`<p class="st"><span>${v.hdt==='after'?'after':'during'} each dialysis, three times a week</span></p>`,w:heavy(kg),h:
       steps([row('Loading dose',mg(ld),`${T[0]} mg/kg × ${kg} kg = ${mg(T[0]*kg)}`,`Rounded to 250 mg. ${max}.`),row('Maintenance, three times a week',span(a,b),`${per} mg/kg × ${kg} kg = ${T[1]===T[2]?mg(T[1]*kg):num(T[1]*kg)+' to '+mg(T[2]*kg)}`,`Rounded to 250 mg. ${max}.`)])+
-      led('Targets',[row('Re-dose if pre-HD level','under 15 mcg/mL','','Under 20 mcg/mL for a life-threatening infection'),row('Goal before HD','15 to 20 mcg/mL','','Likely an AUC of 400 to 600 over the previous 24 hours')])};
+      led('Targets',[row('Re-dose if pre-HD level','under 15 mcg/mL','','Under 20 mcg/mL for a life-threatening infection'),row('Goal before HD','15 to 20 mcg/mL','','Likely an AUC of 400 to 600 over the previous 24 hours'),raises(kg)])};
   }
   if(v.kid==='crrt'){
     const r=need(['wt']);if(!r.ok)return wait(r);const kg=r.o.wt,ld=loading(kg,20,25,false);
     return{a:line('Load',span(...ld)+' once')+line('Then','dose from two levels',1),w:heavy(kg),h:
       steps([row('Loading dose',span(...ld),`20 to 25 mg/kg × ${kg} kg = ${num(20*kg)} to ${mg(25*kg)}`,`Rounded to 250 mg. ${max}.`)])+
-      led('Maintenance dose',[row('Calculate it in the','<a href="#first-dose">First dose tab</a>','','CrCl can\'t predict clearance on CRRT, so it takes two levels.'),row('AUC goal','400 to 600')])};
+      led('Maintenance dose',[row('Calculate it in the','<a href="#first-dose">First dose tab</a>','','CrCl can\'t predict clearance on CRRT, so it takes two levels. Choose "A re-dose" if drug was already on board.'),row('AUC goal','400 to 600')])};
   }
   if(v.kid==='aki'){
     const r=need(['ht','wt']);if(!r.ok)return wait(r);const kg=r.o.wt,bmi=kg/(r.o.ht/100)**2,ob=r1(bmi)>=30,lo=ob?20:25,hi=ob?25:30,ld=loading(kg,lo,hi,!ob);
     return{a:line('Load',span(...ld)+' once')+line('Then','re-dose when level is under 20',1),w:bmiWarn(bmi),h:
       steps([row('BMI',d1(bmi),fr(kg+' kg',`(${d2(r.o.ht/100)} m)<sup>2</sup>`),ob?'30 or more: load with 20 to 25 mg/kg':'Under 30: load with 25 to 30 mg/kg'),row('Loading dose',span(...ld),`${lo} to ${hi} mg/kg × ${kg} kg = ${num(lo*kg)} to ${mg(hi*kg)}`,`Rounded to 250 mg. ${max}.`)])+
-      led('Targets',[row('Re-dose when level is','under 20 mcg/mL','','No standard mg/kg amount is set for the re-dose. Use your judgment.'),row('Trough','15 to 20 mcg/mL')])};
+      led('Targets',[row('Re-dose when level is','under 20 mcg/mL','','No standard mg/kg amount is set for the re-dose. Use your judgment.'),row('Trough','15 to 20 mcg/mL'),raises(kg),row('Two levels after a dose','<a href="#first-dose">First dose tab</a>','','Choose "A re-dose" if drug was already on board.')])};
   }
   const r=need(['age','wt','scr','sex','ht']);
   if(!r.ok){ /* the loading dose needs only height and weight, so don't make it wait for the creatinine */
@@ -192,7 +204,7 @@ const OUT={
   const body=[row('BMI',d1(bmi),fr(kg+' kg',`(${d2(c.m)} m)<sup>2</sup>`),`Ideal weight ${d1(c.ibw)} kg. Actual is ${num(kg/c.ibw*100)}% of ideal.`),
     row(`CrCl, ${c.big?'Salazar-Corcoran':'Cockcroft-Gault'}`,num(c.v)+' mL/min',c.big?(male?fr(`(137 − ${o.age}) × (0.285 × ${kg} + 12.1 × ${m2})`,`51 × ${o.scr}`):fr(`(146 − ${o.age}) × (0.287 × ${kg} + 9.74 × ${m2})`,`60 × ${o.scr}`)):fr(`(140 − ${o.age}) × ${kg}`,`72 × ${o.scr}`)+(male?'':' × 0.85'),c.big?'Used because actual weight is over 125% of ideal':'Uses actual weight')];
   body.push(row('Loading dose',span(...ld),`${lo} to ${hi} mg/kg × ${kg} kg = ${num(lo*kg)} to ${mg(hi*kg)}`,`BMI ${ob?'30 or more':'under 30'}. Rounded to 250 mg${kg<=60&&!ob?', held to 1,500 mg up to 60 kg':''}. ${max}.`));
-  if(Math.round(c.v)<=30)return{a:line('Load',span(...ld)+' once')+line('Then','dose by level',1),w:[`CrCl is ${num(c.v)} mL/min. At 30 or below, dose by level instead of on a schedule.`,...w],h:steps(body)+led('Targets',[row('Re-dose when level is','under 20 mcg/mL')])};
+  if(Math.round(c.v)<=30)return{a:line('Load',span(...ld)+' once')+line('Then','dose by level',1),w:[`CrCl is ${num(c.v)} mL/min. At 30 or below, dose by level instead of on a schedule.`,...w],h:steps(body)+led('Targets',[row('Re-dose when level is','under 20 mcg/mL'),raises(kg)])};
   const ck=Math.min(c.v,120),k=kFromCrcl(c.v),vd=.7*kg,p={k,vd,cl:k*vd,half:.693/k,tdd:GOAL*k*vd},ch=chooser({k,vd,kg}),R=ch.r;
   if(R.day>4500)w.unshift(`This is ${mg(R.day)} a day. ${ob?'Starting doses in obesity typically stay at or under 4,500 mg.':'Check the creatinine and weight before using it.'}`);
   if(ob)n.push('With a BMI of 30 or more, Vd and clearance are hard to predict, and this estimate may run high.');
@@ -204,13 +216,14 @@ const OUT={
       row('Daily dose for an AUC of 500',mg(p.tdd),`Cl × 500 = ${d2(p.cl)} × 500`),...regMath(p,ch,kg)],`CrCl\u00a0${num(c.v)}, `+keys(p,kg))};
 },
 'first-dose'(){
-  const r=need(['mgd','inf','t0','c1','t1','c2','t2','wt']),o=r.o;let a,b;
+  const re=S.v.rd==='re',r=need([...(re?['c0','tp']:[]),'mgd','inf','t0','c1','t1','c2','t2','wt',...(isPed()?['trg']:[])]),o=r.o;let a,b,g=0;
+  if(re&&o.tp!=null&&o.t0!=null){g=mod(o.t0-o.tp)/60;gap('tp',g?`${hr(g)} before the dose`:'As the dose started')}else gap('tp','');
   if(o.t0!=null&&o.t1!=null&&o.inf){a=mod(o.t1-o.t0)/60-o.inf;gap('t1',a>0?`${hr(a)} after infusion${o.t1<o.t0?', <b>next day</b>':''}`:'Before the infusion ended',a<=0)}else gap('t1','');
   if(o.t1!=null&&o.t2!=null){b=mod(o.t2-o.t1)/60+24*S.v.c2d;gap('t2',b>0?`${hr(b)} after C1${o.t2<o.t1&&S.v.c2d==='0'?', <b>next day</b>':''}`:'Same time as C1',b<=0)}else gap('t2','');
   if(!r.ok)return wait(r);
   if(a<=0||b<=0)return stop('Check the draw times');
   if(o.c1<=o.c2)return stop('C1, the peak, must be higher than C2');
-  const ped=isPed(),kg=o.wt,p=firstDose({mg:o.mgd,inf:o.inf,c1:o.c1,c2:o.c2,after:a,gap:b}),no=impossible(p,kg);if(no)return no;
+  const ped=isPed(),kg=o.wt,p=firstDose({mg:o.mgd,inf:o.inf,c1:o.c1,c2:o.c2,after:a,gap:b,...(re?{c0:o.c0,before:g}:{})}),no=!(p.cmax>p.left)?{...stop('These levels don\'t fit together'),w:[`${d1(p.left)} mcg/mL would be left from the level before the dose, and the peak was ${d1(p.cmax)}. Recheck the levels and times.`]}:impossible(p,kg);if(no)return no;
   const ch=chooser({k:p.k,vd:p.vd,ped,kg,step:stepFor(ped,kg),slow:isSlow(p.k)}),R=ch.r;
   if(!R.mg)return stop('No regimen fits. Check the dose, levels and times');
   const x=expected(),w=[...(R.day>4500?[`This is ${mg(R.day)} a day. Check the dose, times and levels.`]:[]),...vdWarn(p.vd,kg),...kWarn(p,x),...slow(p.k,ch),...ch.w],end=o.t0+(o.inf+a+b)*60;
@@ -218,18 +231,19 @@ const OUT={
   if(a<(ped?1:2)-.01)w.unshift(`C1 was drawn ${hr(a)} after the infusion. Allow ${ped?1:2} h for the drug to distribute. Drawn sooner, k may read high.`);
   if(b<p.half)w.unshift(`C1 and C2 are less than one half-life apart (${d1(p.half)} h), so the result is less reliable.`);
   if(o.t2<o.t1&&b>=18&&S.v.c2d==='0')w.unshift(`C2 at ${hm(o.t2)} is being read as the next day, ${hr(b)} after C1. Check the time.`);
-  const fl=o.c2<20&&!ch.level?[]:fall(o.c2,end,p.k,'C2');
-  return{a:ch.level?byLevel(o.c2,end,p):line('Give',`${mg(R.mg)} q${R.tau}h`)+stats(R,kg),w,n:ch.n,f:fallCard('Time for the level to fall',fl,ch,p.vd),t:ch.t,adj:ch.adj,h:
+  const fl=ch.level?fall(o.c2,end,p.k,'C2'):starts(o.c2,end,p.k,'C2',R.tr,o.c2>=20);
+  return{a:ch.level?byLevel(o.c2,end,p):line('Give',`${mg(R.mg)} q${R.tau}h`)+stats(R,kg),w,n:ch.n,f:fallCard('When to start the new dose',fl,ch,p.vd),t:ch.t,adj:ch.adj,h:
     steps([
       row(`Elimination rate, ${K}`,p.k.toFixed(4)+' /h',`${fr('ln(C1 / C2)','hours between')} = ${fr(`ln(${o.c1} / ${o.c2})`,trim(b))}`,kSub(p,x)),
       row('Peak at the end of the infusion',d1(p.cmax)+' mcg/mL',`${fr('C1',ex('<i>kt</i>′'))} = ${fr(o.c1,ex(`${d3(p.k)} × ${trim(a)}`))}`),
-      row(`Volume, ${VD}`,d1(p.vd)+' L',`${fr(`(dose / <i>t</i>) × (1 − ${ex('<i>kt</i>')})`,`${K} × peak`)} = ${fr(`${num(o.mgd/o.inf)} × (1 − ${ex(`${d3(p.k)} × ${o.inf}`)})`,`${d3(p.k)} × ${d1(p.cmax)}`)}`,`${d2(p.vd/kg)} L/kg. Usual range 0.5 to 0.9`),
+      ...(re?[row('Left from earlier doses',d1(p.left)+' mcg/mL',`level before × ${ex('<i>kt</i>')} = ${o.c0} × ${ex(`${d3(p.k)} × ${trim(g+o.inf)}`)}`,'At the end of the infusion')]:[]),
+      row(`Volume, ${VD}`,d1(p.vd)+' L',`${fr(`(dose / <i>t</i>) × (1 − ${ex('<i>kt</i>')})`,`${K} × ${re?'(peak − left)':'peak'}`)} = ${fr(`${num(o.mgd/o.inf)} × (1 − ${ex(`${d3(p.k)} × ${o.inf}`)})`,`${d3(p.k)} × ${re?`(${d1(p.cmax)} − ${d1(p.left)})`:d1(p.cmax)}`)}`,`${d2(p.vd/kg)} L/kg. Usual range 0.5 to 0.9`),
       row('Clearance, Cl',d2(p.cl)+' L/h',`${K} × ${VD} = ${d3(p.k)} × ${d1(p.vd)}`),
       row('Daily dose for an AUC of 500',mg(p.tdd),`Cl × 500 = ${d2(p.cl)} × 500`),...(ch.level?[]:regMath(p,ch,kg))],keys(p,kg,x))};
 },
 'steady-state'(){
   if(S.v.pat==='tr')return troughOnly();
-  const pre=S.v.pat==='pre',r=need(['smg','sinf',...(pre?['s2','ts2','ts0','s1','ts1']:['ts0','s1','ts1','s2','ts2']),'wt']),o=r.o,tau=+S.v.iv;let a,b,T,toTr;
+  const pre=S.v.pat==='pre',r=need(['smg','sinf',...(pre?['s2','ts2','ts0','s1','ts1']:['ts0','s1','ts1','s2','ts2']),'wt',...(isPed()?['trg']:[])]),o=r.o,tau=+S.v.iv;let a,b,T,toTr;
   if(o.ts0!=null&&o.ts1!=null&&o.sinf){a=mod(o.ts1-o.ts0)/60-o.sinf;gap('ts1',a>0?`${hr(a)} after infusion`:'Before the infusion ended',a<=0)}else gap('ts1','');
   if(pre){if(o.ts0!=null&&o.ts2!=null){b=mod(o.ts0-o.ts2)/60;gap('ts2',b<=tau/2?(b?`${hr(b)} before the dose`:'As the dose started'):'Not just before the dose',b>tau/2);toTr=b;if(a!=null)T=tau-(a+o.sinf+b)}else gap('ts2','')}
   else if(o.ts1!=null&&o.ts2!=null&&o.ts0!=null&&o.sinf){b=mod(o.ts2-o.ts1)/60;if(tau>24&&b<6)b+=24;T=b;toTr=tau-(a+o.sinf+b);gap('ts2',toTr>=-.01?`${hr(b)} after C1`:'After the next dose was due',b<=0||toTr<-.01)}else gap('ts2','');
@@ -246,8 +260,8 @@ const OUT={
   if(a>6)w.unshift(`C1 is being read as ${hr(a)} after the infusion ended. Check the times.`);
   if(a<(ped?1:2)-.01)w.unshift(`C1 was drawn ${hr(a)} after the infusion. Allow ${ped?1:2} h for the drug to distribute. Drawn sooner, k may read high.`);
   if(T<p.half)w.unshift(`C1 and C2 are less than one half-life apart (${d1(p.half)} h), so the result is less reliable.`);
-  const last=pre?[o.s1,o.ts1,'C1']:[o.s2,o.ts2,'C2'],hold=ch.level||!same&&(p.auc>600.5||p.ctr>20)?fall(last[0],last[1],p.k,last[2]):[],s=st(p.auc);
-  return{a:`<p class="st"><span data-s="${s[0]}">AUC now <strong>${num(p.auc)}</strong> <em>${s[1]}</em></span></p>`+(ch.level?byLevel(last[0],last[1],p):line(same?(ok?'Keep':'Same'):'New',`${mg(R.mg)} q${R.tau}h`)+stats(R,kg)),w,n:ch.n,f:fallCard('Time for the level to fall, if you hold',hold,ch,p.vd),t:ch.t,adj:ch.adj,h:
+  const last=pre?[o.s1,o.ts1,'C1']:[o.s2,o.ts2,'C2'],hold=ch.level?fall(last[0],last[1],p.k,last[2]):same?[]:starts(last[0],last[1],p.k,last[2],R.tr,p.auc>600.5||p.ctr>20),s=st(p.auc);
+  return{a:`<p class="st"><span data-s="${s[0]}">AUC now <strong>${num(p.auc)}</strong> <em>${s[1]}</em></span></p>`+(ch.level?byLevel(last[0],last[1],p):line(same?(ok?'Keep':'Same'):'New',`${mg(R.mg)} q${R.tau}h`)+stats(R,kg)),w,n:ch.n,f:fallCard('When to start the new dose',hold,ch,p.vd),t:ch.t,adj:ch.adj,h:
     steps([
       row('Hours between levels, <i>T</i>′',hr(T),pre?`${TAU} − (C1 time − C2 time) = ${tau} − ${trim(a+o.sinf+b)}`:'C2 time − C1 time',pre?'Assumes earlier doses were given on time':''),
       row(`Elimination rate, ${K}`,p.k.toFixed(4)+' /h',`${fr('ln(C1 / C2)','<i>T</i>′')} = ${fr(`ln(${o.s1} / ${o.s2})`,trim(T))}`,kSub(p,x)),
@@ -260,7 +274,7 @@ const OUT={
 },
 'pediatric'(){
   const v=S.v,q=n=>n<10?d1(n):num(n),one=(a,b)=>(a===b?q(a):q(a)+' to '+q(b))+'\u00a0mg',raw='Round to what your pharmacy can measure.';
-  const goals=led('Targets',[row('AUC','400 to 600'),row('Trough, CNS infection','15 to 20 mcg/mL'),row('Trough, bone, joint or MRSA lung','10 to 20 mcg/mL'),row('Trough, other infections','above 7 mcg/mL')]);
+  const goals=led('Targets',[row('AUC','400 to 600'),row('Trough, CNS infection','15 to 20 mcg/mL'),row('Trough, bone, joint or MRSA lung','10 to 20 mcg/mL'),row('Trough, other infections','7 mcg/mL or higher')]);
   if(v.pk==='neo'){
     const r=need(['gaw','pna','pwt'],['gad']);if(!r.ok)return wait(r);const o=r.o,g=o.gad||0,days=Math.floor(o.pna),n=neonate(o.gaw,g,days);
     return{a:line('Give',`${q(15*o.pwt)}\u00a0mg q${n.tau}h`)+`<p class="st"><span><strong>15</strong> mg/kg per dose</span><span>PMA <strong>${n.w} weeks ${n.d} days</strong></span></p>`,w:neoWt(n.w,o.pwt),n:['Assumes normal kidney function. Extend the interval if it isn\'t.',...(n.w>=44?['At 44 weeks or more, also check the Child table, which gives higher daily doses from 1 month of age.']:[])],h:
@@ -294,9 +308,9 @@ function troughOnly(){
     w=[`AUC now is an estimate, because Vd is assumed. If Vd is really ${trim(lo)} to ${trim(hi)} L/kg, AUC is ${num(ends[0])} to ${num(ends[1])}.`,...(R.day>4500?[`This is ${mg(R.day)} a day. Check the dose, time and level.`]:[]),...kWarn(p,x),...slow(p.k,ch),...ch.w];
   if(tau-t>1.01)w.splice(1,0,`The trough was drawn ${hr(tau-t)} before the next dose was due. The estimate is most reliable within 1 h of it.`);
   if(over)w.unshift('The current dose is over the 2,500 mg per-dose cap.');
-  const hold=ch.level||!same&&(p.auc>600.5||p.ctr>20)?fall(o.s2,o.ts2,p.k,'the trough'):[];
+  const hold=ch.level?fall(o.s2,o.ts2,p.k,'the trough'):same?[]:starts(o.s2,o.ts2,p.k,'the trough',R.tr,p.auc>600.5||p.ctr>20);
   return{a:`<p class="st"><span data-s="${s[0]}">AUC now, estimated <strong>${num(p.auc)}</strong> <em>${s[1]}</em></span></p>`+(ch.level?byLevel(o.s2,o.ts2,p):line(same?(ok?'Keep':'Same'):'New',`${mg(R.mg)} q${R.tau}h`)+stats(R,kg)),
-    w,n:[...ch.n,'Trough only is for stable adults at steady state. Use two levels in ICU, burn and hematologic malignancy patients, or when kidney function is changing.'],f:fallCard('Time for the level to fall, if you hold',hold,ch,vd),t:ch.t,adj:ch.adj,h:
+    w,n:[...ch.n,'Trough only is for stable adults at steady state. Use two levels in ICU, burn and hematologic malignancy patients, or when kidney function is changing.'],f:fallCard('When to start the new dose',hold,ch,vd),t:ch.t,adj:ch.adj,h:
     steps([
       row(`Volume, ${VD}, assumed`,d1(vd)+' L',`0.29 × ${o.age} + 0.33 × ${kg} + 11`,`From age and weight. ${d2(vk)} L/kg`),
       row(`Elimination rate, ${K}`,p.k.toFixed(4)+' /h',`${o.s2} = ${fr(`(dose / <i>t</i>) × (1 − ${ex('<i>kt</i>')})`,`${K} × ${VD} × (1 − ${ex('<i>kτ</i>')})`)} × ${ex('<i>k</i>(<i>T</i> − <i>t</i>)')}`,`The only ${K} that gives this trough ${hr(t)} (<i>T</i>) after the dose started. ${kSub(p,x)}`),
@@ -316,13 +330,16 @@ function draw(){
   if(sh!=null){const on=sh.split(' '),top={start:'kid',pediatric:'pk'}[T];box.querySelectorAll('[data-f]').forEach(e=>e.hidden=!(e.dataset.f===top||on.includes(e.dataset.f)))}
   if(T==='pediatric'&&S.v.chd!=='no'&&S.v.pk==='kid')box.querySelector('[data-f=ind]').hidden=true;
   box.querySelectorAll('.grp').forEach(g=>g.hidden=![...g.querySelectorAll('[data-f]')].some(e=>!e.hidden));
+  box.querySelectorAll('.lv').forEach(l=>l.hidden=![...l.querySelectorAll('[data-f]')].some(e=>!e.hidden));
   if(T==='steady-state'){ /* levels in the order they were drawn */
     const pre=S.v.pat==='pre',[a,b]=(pre?[2,1]:[1,2]).map(n=>box.querySelector(`[data-lv="${n}"]`));
     if(!(a.compareDocumentPosition(b)&4))b.before(a);
-    const only=S.v.pat==='tr';box.querySelector('[data-lv="1"]').hidden=only;
+    const only=S.v.pat==='tr';
     box.querySelector('[data-f=s2] label').textContent=only?'Trough':pre?'C2, trough':'C2, later'}
   const x=box.querySelector('.ex');x.hidden=!S.ex;x.classList.toggle('info',!S.edited&&S.ex===T);if(S.ex)x.textContent=S.edited||S.ex!==T?"Some numbers here came from the sample patient. Tap New patient before entering a real one.":TASKS[T].exn;
   const tr=box.querySelector('.try');if(tr)tr.hidden=Object.keys(S.v).some(k=>!(k in DEF)&&S.v[k]);
+  const c=box.querySelector('[data-cmp]'),y=c&&expected(); /* whose creatinine the levels are compared with */
+  if(c){c.hidden=!y;c.innerHTML=y?`<p>Compared with a <b>CrCl of ${num(y.c)}</b> from the Start tab: ${trim(+S.v.age)} years, ${S.v.sex==='m'?'male':'female'}, creatinine ${S.v.scr}.</p><button type="button" data-act="nocmp">Not this patient</button>`:''}
   CH=null;const f=document.activeElement?.id,r=OUT[T]();
   const n=r.w.length,bar=$('#ans');bar.dataset.n=rows();bar.innerHTML=r.a;
   if(n){ /* the warning count goes on the first line with room for it */
@@ -364,6 +381,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,r=CH?.r;
   if(a==='warn'){const w=$('#warns');scrollTo({top:w.getBoundingClientRect().top+scrollY-$('#ans').offsetHeight-8});return}
   if(a==='up'||a==='dn'){const n=a==='up'?down(r.mg,CH.step)+CH.step:Math.ceil(r.mg/CH.step-1e-9)*CH.step-CH.step;if(n>0&&n<=CAP)S.reg[S.t]={mg:n,tau:r.tau,t:0}}
+  if(a==='nocmp'){offer();S.v={...S.v,sex:'',scr:'',ht:'',...(S.t==='steady-state'&&S.v.pat==='tr'?{}:{age:''})};fill()} /* the weight and levels stay */
   if(a==='op')S.reg[S.t]={mg:+b.dataset.mg,tau:+b.dataset.tau,t:0};
   if(a==='ex'){hideUndo();S.v={...blank(),...TASKS[S.t].ex};S.reg={};S.ex=S.t;S.edited=false;$('#back').hidden=true;fill();scrollTo(0,0)}
   save();draw();
@@ -372,7 +390,8 @@ document.addEventListener('click',e=>{
 let gone=null,goneT=0;function hideUndo(){gone=null;clearTimeout(goneT);$('#undo').hidden=true;document.body.classList.remove('room')}
 const typed=()=>Object.keys(S.v).some(k=>S.v[k]&&(!(k in DEF)||k!=='htu'&&S.v[k]!==DEF[k]));
 $('#undo button').onclick=()=>{if(!gone)return;const g=gone;hideUndo();S={...S,...g};fill();save();draw()};
-$('#clear').onclick=()=>{hideUndo();if(typed()){gone={v:S.v,reg:S.reg,ex:S.ex,edited:S.edited,at:S.at};$('#undo').hidden=false;document.body.classList.add('room');goneT=setTimeout(hideUndo,1e4)}
+function offer(){hideUndo();gone={v:S.v,reg:S.reg,ex:S.ex,edited:S.edited,at:S.at};$('#undo').hidden=false;document.body.classList.add('room');goneT=setTimeout(hideUndo,1e4)}
+$('#clear').onclick=()=>{hideUndo();if(typed())offer();
   S.v=blank();S.reg={};S.ex='';S.edited=false;S.at=0;$('#back').hidden=true;fill();save();scrollTo(0,0);draw()};
 /* numbers left from earlier may belong to another patient, so say how old they are */
 const old=()=>{const m=Math.round((Date.now()-S.at)/6e4);if(!S.at||S.ex||m<10||!Object.keys(S.v).some(k=>!(k in DEF)&&S.v[k]))return;
