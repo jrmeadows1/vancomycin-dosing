@@ -7,10 +7,10 @@ const T=[ // tab, entries, what the answer bar must show
 ['start',HD('after','low',80),'Load 2,000 mg once Then 500 mg after each'],             // 25 and 7.5
 ['start',HD('during','high',80),'Load 2,500 mg once Then 750 to 1,250 mg during each'], // 35, capped, and 10 to 15
 ['start',HD('during','low',80),'Load 2,500 mg once Then 500 to 750 mg during each'],    // 30 and 7.5 to 10
-['start',{kid:'crrt',wt:80},'Load 1,500 to 2,000 mg once Then dose from two levels'],   // 20 to 25
-['start',{kid:'aki',wt:84,ht:70},'Load 2,000 to 2,500 mg once Then re-dose when level is under 20'], // 25 to 30
-['start',{kid:'aki',wt:100,ht:66},'Load 2,000 to 2,500 mg once'],                       // BMI 35.6: 20 to 25
-['start',{wt:50,ht:64},'Load 1,250 to 1,500 mg once Next doses need age, creatinine and sex'],
+['start',{kid:'crrt',wt:80},'Load 2,000 mg once Then dose from two levels'],            // 20 to 25, 25 mg/kg
+['start',{kid:'aki',wt:84,ht:70},'Load 2,000 mg once Then re-dose when level is under 20'], // 25 to 30, 25 mg/kg
+['start',{kid:'aki',wt:100,ht:66},'Load 2,500 mg once'],                                // BMI 35.6: 20 to 25
+['start',{wt:50,ht:64},'Load 1,250 mg once Next doses need age, creatinine and sex'],
 ['start',{age:70,sex:'m',wt:78,ht:70,scr:2.5},'Then dose by level'],                    // CrCl 30.3
 ['start',{age:70,sex:'m',wt:78,ht:70,scr:2.4},' mg q'],                                 // CrCl 31.6
 ['first-dose',{wt:80,mgd:2000,inf:2,t0:'1000',c1:30,t1:'1400',c2:28,t2:'1400',c2d:1},'Dose by level Level under 20 1103 +5 days Half-life 241.1 h'],
@@ -25,7 +25,16 @@ const T=[ // tab, entries, what the answer bar must show
 ['first-dose',{wt:84,mgd:2000,inf:2,t0:'0800',c1:32,t1:'1200',c2:19,t2:'2000'},'Give 750 mg q12h','Level falls to the new trough, 12.7 0210 +1 day'],
 ['steady-state',{pat:'post',smg:1500,iv:8,sinf:1.5,ts0:'0256',s1:35.8,ts1:'0611',s2:11.8,ts2:'1017',wt:86.5,whos:'ped'},'Still needs infection'],
 ['steady-state',{pat:'post',smg:1500,iv:8,sinf:1.5,ts0:'0256',s1:35.8,ts1:'0611',s2:11.8,ts2:'1017',wt:86.5,whos:'ped',trg:'bone'},'New 1,250 mg q8h','No dose meets both goals. Closest:'],
-['start',{kid:'aki',wt:84,ht:70},'Load 2,000 to 2,500 mg once','Each 500 mg raises the level by about 8.5 mcg/mL'],
+// meningitis, own CrCl, obesity limit, dialysis level, next dose time, early levels
+['start',{age:67,sex:'m',wt:78,ht:69,scr:1.1,ind2:'men'},'Then 1,000 mg q12h','This is the meningitis goal'],
+['start',{age:67,sex:'m',wt:78,ht:69,scr:1.1,crcl:55},'Then 1,250 mg q24h','Using the CrCl you entered, 55 mL/min. Cockcroft-Gault gives 72.'],
+['start',{age:45,sex:'f',wt:150,ht:64,scr:.8},'Then 1,500 mg q8h','First maintenance dose 8 h after the load'],  // 4,500 mg/day limit in obesity
+['start',{kid:'hd',wt:78,hdl:11.4},'Give the scheduled dose','Under 15 is the usual trigger to re-dose'],
+['start',{kid:'hd',wt:78,hdl:18},'Re-dose or hold','Under 20 can still be re-dosed'],
+['start',{kid:'hd',wt:78,hdl:24},'Hold this dose','Above 20. Recheck before the next session'],
+['steady-state',{nd:'2',pat:'post',smg:1000,iv:12,sinf:1,ts0:'0900',s1:22.5,ts1:'1200',s2:9.2,ts2:'2030',wt:78},'AUC at this dose 433 at goal Keep 1,000 mg q12h','added up the doses given'],
+['steady-state',{nd:'ss',pat:'post',smg:1000,iv:12,sinf:1,ts0:'0900',s1:22.5,ts1:'1200',s2:9.2,ts2:'2030',wt:78},'AUC now 399 below goal'],
+['start',{kid:'aki',wt:84,ht:70},'Load 2,000 mg once','Each 500 mg raises the level by about 8.5 mcg/mL'],
 ['start',{kid:'hd',wt:84},'Load 2,000 mg once','Each 500 mg raises the level by about 8.5 mcg/mL'],
 ['start',{age:84,sex:'f',wt:58,ht:62,scr:1.6},'Then dose by level','Each 500 mg raises the level by about 12.3 mcg/mL'],
 ['pediatric',KID(10,30),'Give 450 mg q6h','Trough, other infections 7 mcg/mL or higher'],

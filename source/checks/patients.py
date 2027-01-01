@@ -31,7 +31,13 @@ for d in D:
     # every regimen shown: AUC, peak and trough worked out separately
     listed.append(len(d['rows']))
     # the list on the screen: the five best doses, in order, without the current dose, which has its own row
-    five=lambda k,v:[z[1:] for z in ranked(k,v,d['wt'] if 'wt' in d else d['o']['wt'],d.get('tau',0)) if not z[0][0] and z[1:]!=(d.get('mg'),d.get('tau'))][:5]
+    kg=d['wt'] if 'wt' in d else d['o']['wt']
+    # Start holds starting doses to 4,500 mg a day at a BMI of 30 or more
+    cap=4500 if d['tab']=='st' and round(kg/(d['o']['ht']*2.54/100)**2,1)>=30 else 1e9
+    def five(k,v):
+        rs=ranked(k,v,kg,d.get('tau',0),maxday=cap)
+        ok=[z for z in rs if not z[0][0]];fit=[z for z in ok if not z[0][1]]
+        return [z[1:] for z in (fit or ok) if z[1:]!=(d.get('mg'),d.get('tau'))][:5]
     good=five(K,V)
     shown=[tuple(int(z.replace(',','')) for z in re.match(r'([\d,]+) mg q(\d+)h',r.replace('\u00a0',' ')).groups()) for r in d['rows']]
     if 'Best' in d['head']:
@@ -42,7 +48,7 @@ for d in D:
         m=re.match(r'([\d,]+) mg q(\d+)h [\d.]+ ([\d,]+) ([\d.]+) ([\d.]+)',r.replace('\u00a0',' '));mg,tau,auc,pk,tr=[float(z.replace(',','')) for z in m.groups()];t=HOURS[mg]
         P=mg/t*(1-exp(-K*t))/(K*V)/(1-exp(-K*tau));add('regimen AUC',abs(auc/(mg*24/tau/(K*V))-1));add('regimen peak',abs(pk/P-1));T=P*exp(-K*(tau-t))
         if T>3:add('regimen trough',abs(tr/T-1))
-        caps=max(caps,mg);below+=not 400<=auc<=600
+        caps=max(caps,mg);below+=not 400<=auc<=600 and 'Closest' not in d['head']
         if 'Closest' not in d['head'] and not 10<=tr<=20: bad.append(('trough outside 10 to 20 in the list',d['tab'],d['head'],r))
         near+='Closest' in d['head']
 for k in R:worst(k)

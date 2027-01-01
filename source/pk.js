@@ -16,32 +16,36 @@ function predict(mg,tau,t,k,vd){
 }
 const stepFor=(ped,kg)=>!ped||kg>=40?250:kg>=10?25:5;
 const TAUS=[6,8,12,18,24,36];
-/* how far a trough sits from 10 to 15, at the one decimal shown on screen */
-const wtOff=m=>{m=Math.round(m*10)/10;return m<10?10-m:m>20?m-20:0};
-const trOff=t=>{t=Math.round(t*10)/10;return t<10?10-t:t>15?t-15:0};
-/* a trough the dose list accepts: 10 to 20, at the one decimal shown on screen */
-const trOk=t=>{t=Math.round(t*10)/10;return t>=10&&t<=20};
-/* Every dose at every interval, best first. AUC of 400 to 600 comes first, then a trough of 10 to 20,
-   then q8h, q12h or q24h over q6h, q18h or q36h, then the trough closest to 10 to 15, then a dose of 10 to 20 mg/kg.
+const r1d=x=>Math.round(x*10)/10;
+/* how far a value sits outside a range, at the one decimal shown on screen */
+const outside=(x,lo,hi)=>{x=r1d(x);return x<lo?lo-x:x>hi?x-hi:0},inGoal=(t,lo,hi)=>!outside(t,lo,hi);
+const wtOff=m=>outside(m,10,20);
+/* adult goals: trough of 10 to 20, best at 10 to 15. Meningitis: 15 to 20 */
+const ADULT={std:{lo:10,hi:20,plo:10,phi:15},men:{lo:15,hi:20,plo:15,phi:20,t:'15 to 20',n:'Meningitis'}};
+/* doses worth ordering: 7.5 mg/kg is the guideline's smallest maintenance dose, 30 its largest usual dose, a load.
+   In children its tables stop at 22.5 mg/kg per dose (90 mg/kg/day over four doses) */
+const DOABLE={adult:[7.5,30],ped:[0,22.5]},doable=(mg,kg,w='adult')=>!kg||inGoal(mg/kg,...DOABLE[w]);
+/* Every dose at every interval, best first. AUC of 400 to 600 comes first, then the trough goal, then a dose worth ordering,
+   then q8h, q12h or q24h over q6h, q18h or q36h, then the trough closest to 10 to 15 (15 to 20 in meningitis), then a dose of 10 to 20 mg/kg.
    Ties go to the current interval (keep), then the AUC closest to 500, then the longer interval.
-   If no trough lands in 10 to 20, the closest trough comes before the interval. */
-function regimens({k,vd,kg,step=250,keep}){
-  const cl=k*vd,max=down(CAP,step),out=[],odd=r=>![8,12,24].includes(r.tau),near500=r=>Math.abs(r.auc-GOAL);
-  const at=(d,tau)=>predict(d,tau,autoInf(d),k,vd),cmp=(a,b)=>{
-    const ok=trOk(a.tr),g=trOk(b.tr)-ok,q=odd(a)-odd(b),r=trOff(a.tr)-trOff(b.tr),w=kg?wtOff(a.mg/kg)-wtOff(b.mg/kg):0;
-    return g||(ok&&q)||(Math.abs(r)>1e-6?r:q)||(Math.abs(w)>1e-6?w:0)||(b.tau===keep)-(a.tau===keep)||near500(a)-near500(b)||b.tau-a.tau};
-  for(const tau of TAUS){const u=cl*tau/24;for(let d=Math.max(step,Math.ceil(400*u/step-1e-9)*step);d<=Math.min(max,600*u+1e-9);d+=step)out.push(at(d,tau))}
+   If no trough is in the goal, the closest trough comes before the interval. maxDay limits the daily dose (starting doses in obesity). */
+function regimens({k,vd,kg,step=250,keep,men,maxDay=Infinity}){
+  const g=ADULT[men?'men':'std'],cl=k*vd,max=down(CAP,step),out=[],odd=r=>![8,12,24].includes(r.tau),near500=r=>Math.abs(r.auc-GOAL),top=tau=>Math.min(max,down(maxDay*tau/24,step));
+  const at=(d,tau)=>predict(d,tau,autoInf(d),k,vd),ok=r=>inGoal(r.tr,g.lo,g.hi),far=r=>outside(r.tr,g.plo,g.phi),cmp=(a,b)=>{
+    const q=odd(a)-odd(b),r=far(a)-far(b),w=kg?wtOff(a.mg/kg)-wtOff(b.mg/kg):0;
+    return ok(b)-ok(a)||doable(b.mg,kg)-doable(a.mg,kg)||(ok(a)&&q)||(Math.abs(r)>1e-6?r:q)||(Math.abs(w)>1e-6?w:0)||(b.tau===keep)-(a.tau===keep)||near500(a)-near500(b)||b.tau-a.tau};
+  for(const tau of TAUS){const u=cl*tau/24;for(let d=Math.max(step,Math.ceil(400*u/step-1e-9)*step);d<=Math.min(top(tau),600*u+1e-9);d+=step)out.push(at(d,tau))}
   if(out.length){out.sort(cmp);out.best=out[0];return out}
   /* nothing lands in range: closest AUC at each interval */
-  for(const tau of TAUS)out.push(at(Math.min(max,Math.max(step,near(GOAL*cl*tau/24,step))),tau));
-  out.best=[...out].sort((a,b)=>Math.abs(a.auc-GOAL)-Math.abs(b.auc-GOAL))[0];return out;
+  for(const tau of TAUS)out.push(at(Math.min(top(tau),Math.max(step,near(GOAL*cl*tau/24,step))),tau));
+  out.best=[...out].sort((a,b)=>{const x=near500(a)-near500(b);return Math.abs(x)>.5?x:cmp(a,b)})[0];return out;
 }
 /* Children, by the guideline's own method: the daily dose for an AUC of 500, divided at one interval, then checked.
    The interval is the current one when there is one (tau), otherwise the one nearest to ln(40 / 10) / k + t.
    One dose for each interval: if any reaches the trough goal (lo to hi), the one with the AUC closest to 500. If none does, the one
    whose trough comes closest. Doses in the trough goal come first, then the method's own interval, then the trough closest to 10.
    The guideline's 16-year-old on 1,500 mg q8h: no dose reaches 10, so the interval stays and the dose becomes 1,250 mg. */
-const nearTau=x=>TAUS.reduce((a,b)=>Math.abs(b-x)<=Math.abs(a-x)?b:a),inGoal=(t,lo,hi)=>{t=Math.round(t*10)/10;return t>=lo&&t<=hi};
+const nearTau=x=>TAUS.reduce((a,b)=>Math.abs(b-x)<=Math.abs(a-x)?b:a);
 function pedRegimens({k,vd,step,tau,lo,hi}){
   const cl=k*vd,max=down(CAP,step),at=(d,x)=>predict(d,x,autoInf(d),k,vd),calcT=t=>L(40/10)/k+t,far=t=>inGoal(t,lo,hi)?0:Math.min(Math.abs(t-lo),Math.abs(t-hi)),miss=r=>Math.abs(r.auc-GOAL);
   const calc=calcT(autoInf(Math.min(max,near(GOAL*cl*nearTau(calcT(1))/24,step)))),pref=tau||nearTau(calc),out=[];
@@ -54,7 +58,7 @@ function pedRegimens({k,vd,step,tau,lo,hi}){
 function loading(kg,lo,hi,bands){
   let a=near(lo*kg,250),b=down(hi*kg,250);
   if(bands&&kg<=60)b=Math.min(b,1500);
-  b=Math.min(b,CAP);a=Math.min(a,CAP);if(b<a)b=a;return[a,b];
+  b=Math.min(b,CAP);a=Math.min(a,CAP);if(b<a)b=a;return{a,b,mg:Math.min(b,Math.max(a,near(25*kg,250)))}; /* 25 mg/kg sits in every range the guideline gives */
 }
 /* times in hours. first dose: end of infusion to C1, and C1 to C2 */
 /* a re-dose: c0 is the level drawn "before" hours ahead of the dose. What is left of it is taken off the peak */
@@ -67,6 +71,21 @@ function steady({mg,tau,inf,c1,c2,after,gap,toTr}){
   const k=L(c1/c2)/gap,cmax=c1/E(-k*after),ctr=c2*E(-k*toTr),vd=mg/inf*(1-E(-k*inf))/(k*cmax*(1-E(-k*tau)));
   const day=mg*24/tau,auc=day/(k*vd);return{k,half:.693/k,cmax,ctr,vd,cl:k*vd,day,auc,tdd:day/auc*GOAL};
 }
+/* levels drawn before steady state: add up every dose given so far. The first dose can be a load.
+   Dose n started at hour 0, and the ones before it one interval apart. level() is mcg/mL for a Vd of 1 L */
+const given=({mg,tau,inf,load,n})=>Array.from({length:n},(_,j)=>({t0:(j-n+1)*tau,mg:j||!load?mg:load,inf:j||!load?inf:autoInf(load)}));
+const level=(k,T,ds)=>ds.reduce((s,d)=>{const x=T-d.t0;return x<=0?s:s+d.mg/d.inf/k*(x<d.inf?1-E(-k*x):(1-E(-k*d.inf))*E(-k*(x-d.inf)))},0);
+/* find the k where f, which rises with k, reaches the target. null when it can't */
+const solve=(f,x)=>{let lo=5e-4,hi=1.5;if(f(lo)>x||f(hi)<x)return null;for(let i=0;i<70;i++){const m=(lo+hi)/2;f(m)<x?lo=m:hi=m}return(lo+hi)/2};
+const reach=({mg,tau,inf},k,vd,ds)=>{const day=mg*24/tau,auc=day/(k*vd);return{k,half:.693/k,vd,cl:k*vd,day,auc,tdd:day/auc*GOAL,cmax:level(k,inf,ds)/vd,ctr:level(k,tau,ds)/vd}};
+/* t1 and t2 are hours after dose n started. t2 is negative for a trough drawn before it */
+function early(o){
+  const ds=given(o),{c1,c2,t1,t2}=o,k=t2<0?solve(k=>level(k,t1,ds)/level(k,t2,ds),c1/c2):L(c1/c2)/(t2-t1);
+  if(!k)return{least:level(5e-4,t1,ds)/level(5e-4,t2,ds)};
+  return reach(o,k,level(k,t1,ds)/c1,ds);
+}
+/* the same from a trough alone, t hours after dose n started, with vd assumed */
+function earlyTrough(o){const ds=given(o),k=solve(k=>-level(k,o.t,ds)/o.vd,-o.c);return k?reach(o,k,o.vd,ds):null}
 /* steady state from a trough alone: with vd assumed, only one k gives this level, so close in on it */
 const popVd=(age,kg)=>.29*age+.33*kg+11;
 function trough({mg,tau,inf,c,t,vd}){
@@ -77,5 +96,5 @@ function trough({mg,tau,inf,c,t,vd}){
 }
 function neonate(gaW,gaD,days){const pma=gaW*7+gaD+days,w=Math.floor(pma/7);return{w,d:pma%7,tau:w<=28?(days<=14?18:12):w<=43?(days<=14?12:8):6}}
 function child(yrs,deep){return yrs<9?{day:deep?90:70,tau:6}:yrs<13?{day:deep?70:60,tau:6}:yrs<17?(deep?{day:70,tau:6}:{day:60,tau:8}):{adult:true}}
-window.PK={trOff,trOk,inGoal,pedRegimens,crcl,kFromCrcl,predict,regimens,loading,firstDose,steady,trough,popVd,neonate,child,autoInf};
+window.PK={ADULT,doable,inGoal,early,earlyTrough,pedRegimens,crcl,kFromCrcl,predict,regimens,loading,firstDose,steady,trough,popVd,neonate,child,autoInf};
 
