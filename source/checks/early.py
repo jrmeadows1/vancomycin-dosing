@@ -15,7 +15,7 @@ def conc(k,vd,ds,T):  # mcg/mL at hour T, doses as (start, mg, infusion hours)
 D=json.load(open('early.json'));bad=[];n=0
 for d in D:
     k,vd,mg,tau,nd,t1,t2,gotk,gotvd,gotauc=(d[x] for x in ('k','vd','mg','tau','nd','t1','t2','k_out','vd_out','auc'))
-    ds=[((j-nd+1)*tau,mg,inf(mg)) for j in range(nd)];n+=1
+    ld=d['load'];ds=[((j-nd+1)*tau,ld if ld and not j else mg,inf(ld if ld and not j else mg)) for j in range(nd)];n+=1
     # the app should recover the true k and Vd from two exact levels, and report the steady-state AUC
     if abs(gotk/k-1)>2e-3: bad.append(('k',d,k))
     if abs(gotvd/vd-1)>2e-3: bad.append(('vd',d,vd))

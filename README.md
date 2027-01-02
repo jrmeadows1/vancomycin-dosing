@@ -10,7 +10,7 @@ Once installed, it works with no signal.
 
 - **Start:** loading dose, and a starting regimen from CrCl. Also covers AKI, hemodialysis and CRRT.
 - **First dose:** a regimen from two levels after the first dose, or after a later dose if you add the level before it.
-- **Steady state:** AUC on the current dose, and a new dose if it needs one. Takes two levels, or a trough alone as an estimate. Say which dose the levels follow and it adds up the doses given instead of assuming steady state.
+- **Steady state:** AUC on the current dose, and a new dose if it needs one. Takes two levels, or a trough alone as an estimate. It asks for the dose number, and the load when levels are early, and adds up the doses given instead of assuming steady state.
 - **Peds:** starting doses for neonates and children.
 
 **The math** on each tab shows every equation with the patient's numbers filled in.

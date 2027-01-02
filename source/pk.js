@@ -78,11 +78,15 @@ const level=(k,T,ds)=>ds.reduce((s,d)=>{const x=T-d.t0;return x<=0?s:s+d.mg/d.in
 /* find the k where f, which rises with k, reaches the target. null when it can't */
 const solve=(f,x)=>{let lo=5e-4,hi=1.5;if(f(lo)>x||f(hi)<x)return null;for(let i=0;i<70;i++){const m=(lo+hi)/2;f(m)<x?lo=m:hi=m}return(lo+hi)/2};
 const reach=({mg,tau,inf},k,vd,ds)=>{const day=mg*24/tau,auc=day/(k*vd);return{k,half:.693/k,vd,cl:k*vd,day,auc,tdd:day/auc*GOAL,cmax:level(k,inf,ds)/vd,ctr:level(k,tau,ds)/vd}};
-/* t1 and t2 are hours after dose n started. t2 is negative for a trough drawn before it */
+/* every k that gives the ratio x. After a load, a trough and the next peak can fit two */
+const roots=(f,x)=>{const g=[],out=[];for(let i=0;i<=400;i++)g.push(5e-4*Math.pow(3000,i/400));
+  for(let i=0;i<400;i++){let lo=g[i],hi=g[i+1],up=f(lo)<x;if(up===f(hi)<x)continue;for(let j=0;j<50;j++){const m=(lo+hi)/2;f(m)<x===up?lo=m:hi=m}out.push((lo+hi)/2)}return out};
+/* t1 and t2 are hours after dose n started. t2 is 0 or negative for a trough drawn before it.
+   {none} when no k fits, {two} when two believable ones do and give a different AUC */
 function early(o){
-  const ds=given(o),{c1,c2,t1,t2}=o,k=t2<0?solve(k=>level(k,t1,ds)/level(k,t2,ds),c1/c2):L(c1/c2)/(t2-t1);
-  if(!k)return{least:level(5e-4,t1,ds)/level(5e-4,t2,ds)};
-  return reach(o,k,level(k,t1,ds)/c1,ds);
+  const ds=given(o),{c1,c2,t1,t2}=o,k=t2<t1?roots(k=>level(k,t1,ds)/level(k,t2,ds),c1/c2).map(k=>reach(o,k,level(k,t1,ds)/c1,ds)):[reach(o,L(c1/c2)/(t2-t1),level(L(c1/c2)/(t2-t1),t1,ds)/c1,ds)];
+  const fit=k.filter(p=>p.k>.003&&p.k<.6&&(!o.kg||p.vd/o.kg>.25&&p.vd/o.kg<1.5)),two=fit.length>1&&Math.abs(fit[0].auc/fit[1].auc-1)>.05;
+  return two?{two:1}:fit[0]||k[k.length-1]||{none:1};
 }
 /* the same from a trough alone, t hours after dose n started, with vd assumed */
 function earlyTrough(o){const ds=given(o),k=solve(k=>-level(k,o.t,ds)/o.vd,-o.c);return k?reach(o,k,o.vd,ds):null}

@@ -81,6 +81,8 @@ button{min-height:44px;padding:6px 14px;border:0;border-radius:10px;background:v
 #ans button{position:relative;display:inline-flex;align-items:center;gap:5px;min-height:0;margin-left:auto;padding:3px 11px 3px 9px;border-radius:99px;background:none;color:var(--amber);font-size:16px;box-shadow:inset 0 0 0 1.5px var(--amber)}
 #ans button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #ans button::after{content:"";position:absolute;inset:-11px -10px}
+#ans button.hot{background:var(--hot);color:#3d0a04;box-shadow:none}
+#ans button.go{color:var(--barm);font-size:14px;padding:4px 11px;box-shadow:inset 0 0 0 1.5px var(--barm)}#ans button+button{margin-left:0}
 #back{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px var(--side);background:var(--warn);color:var(--wink);font-size:15px;font-weight:550}
 #back div{display:flex;gap:8px}
 #back button{background:var(--wink);color:var(--onwink);font-size:15px}
@@ -111,6 +113,7 @@ button{min-height:44px;padding:6px 14px;border:0;border-radius:10px;background:v
 .in span{position:absolute;right:10px;top:0;line-height:48px;font-size:14px;color:var(--mute);pointer-events:none}
 .f .err{display:block;font-size:14px;line-height:1.3;color:var(--bad);font-weight:500;margin-top:3px}
 .unit{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:5px}
+.hint{font-size:14px;line-height:1.35;color:var(--mute)}
 fieldset{border:0;margin:0;padding:0}
 .seg{display:flex;background:var(--field);border-radius:11px;padding:2px}
 .seg label{flex:1 1 auto;margin:0;position:relative;color:inherit}
@@ -180,6 +183,7 @@ fieldset{border:0;margin:0;padding:0}
 .math summary b{display:block;font-size:18px;line-height:1.25;font-weight:650;letter-spacing:-.01em}
 .math summary span{display:block;margin-top:3px;font-size:15px;line-height:1.4;color:var(--mute)}
 .math summary::after{content:"";position:absolute;right:7px;top:4px;width:9px;height:9px;border:solid var(--act);border-width:0 2.4px 2.4px 0;transform:rotate(45deg)}
+.more{border-top:1px solid var(--line);padding-top:12px}.more summary b{font-size:16px;font-weight:550;color:var(--act)}
 .math[open] summary::after{transform:rotate(225deg);top:9px}
 @media (min-width:860px){.task{display:grid;grid-template-columns:minmax(0,410px) minmax(0,1fr);gap:14px;align-items:start}.out{padding-left:0;padding-top:2px}}
 </style>
@@ -204,7 +208,7 @@ dialog ul{padding-left:20px;display:grid;gap:7px;list-style:disc}
   <ul>
     <li><b>Suggested regimen:</b> the app finds the doses with an AUC of 400 to 600 at q6h, q8h, q12h, q18h, q24h and q36h. It keeps those with a trough of 10 to 20 mcg/mL if there are any. It then prefers a dose worth ordering (7.5 to 30 mg/kg), then q8h, q12h and q24h ahead of q6h, q18h and q36h, then the trough closest to 10 to 15, then a maintenance dose of 10 to 20 mg/kg actual weight. On Steady state, ties go to the current interval. Other ties go to the AUC closest to 500.</li>
     <li><b>Meningitis:</b> choosing it on Start, First dose or Steady state moves the trough goal to 15 to 20 mcg/mL, which the guideline suggests for meningitis, with the same AUC goal of 400 to 600.</li>
-    <li><b>Levels before steady state:</b> on Steady state, saying which dose the levels follow makes the app add up the doses given so far instead of assuming steady state. It then finds the one clearance that fits both levels. AUC, peak and trough are what the current dose reaches once at steady state. Treated as steady state, levels around the 2nd dose read about 20% low without a loading dose.</li>
+    <li><b>Levels before steady state:</b> Steady state asks for the dose number. For the 2nd to 6th, it also asks for the load, adds up the doses given, and finds the clearance that fits. It assumes the doses were on time and the first one after the load came one interval later. AUC, peak and trough are what the current dose reaches at steady state. From the 7th dose it assumes steady state.</li>
     <li><b>Children:</b> First dose and Steady state follow the UK HealthCare method instead. The daily dose for an AUC of 500 is divided at the current interval, or after one dose at the interval closest to ln(40 / 10) / k + infusion time. The dose must have an AUC of 400 to 600 and meet the trough goal for the infection: 15 to 20 for CNS, 10 to 20 for bone, joint and MRSA lung, 7 or higher for others. If it can't, the app uses an interval that does, with the trough closest to 10. If no interval does, it keeps the first interval and the AUC goal. The list shows one dose for each interval.</li>
     <li><b>Dose list:</b> ranks every dose with an AUC of 400 to 600 and a trough of 10 to 20 by the rules above, across all intervals, and shows the best 5 in order, for adults. If none meets both, it shows the closest one and says so. You can still set any other dose with the controls under the list.</li>
     <li><b>Rounding:</b> adult doses go to the nearest 250 mg.</li>
@@ -213,6 +217,7 @@ dialog ul{padding-left:20px;display:grid;gap:7px;list-style:disc}
     <li><b>High CrCl:</b> held at 120 mL/min when estimating k.</li>
     <li><b>Per-dose cap:</b> 2,500 mg for loading and maintenance doses, at every age. This is lower than the usual loading maximum of 3,000 mg.</li>
     <li><b>Re-dose:</b> First dose also takes levels after a later dose. It subtracts what is left of the level before that dose, so Vd isn't read too low.</li>
+    <li><b>Near a limit:</b> with a measured AUC within 5% of 400 or 600, the app says that keeping or changing the dose can both be reasonable.</li>
     <li><b>When to start:</b> the time shown is when the level falls to the new dose's own trough, if no more doses are given.</li>
     <li><b>Unusual k:</b> the app warns when measured k is more than twice, or less than half, what CrCl predicts. It gives no dose when the levels work out to a half-life or Vd that isn't possible.</li>
     <li><b>Daily dose:</b> no limit, except that with a BMI of 30 or more the app keeps starting doses on the Start tab at or under 4,500 mg a day, as the guideline advises. Doses from measured levels are not limited. Above 4,500 mg a day elsewhere, it shows a warning.</li>
@@ -233,7 +238,7 @@ dialog ul{padding-left:20px;display:grid;gap:7px;list-style:disc}
   </ul>
   <h3>Your entries</h3>
   <p>They stay in this browser tab and go nowhere. There is no place for a name or record number. "New patient" clears everything, with an Undo for 10 seconds or until you type. Only your choice of in or cm is remembered.</p>
-<!--SHARE-->  <p style="margin-top:14px;color:var(--mute)">Version 2.0</p>
+<!--SHARE-->  <p style="margin-top:14px;color:var(--mute)">Version 2.1</p>
 </div></dialog>
 
 <script>

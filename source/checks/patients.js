@@ -15,7 +15,7 @@ for(let i=0;i<150;i++){const k=U(.035,.2),wt=U(45,140)|0,vd=U(.5,.9)*wt,mgd=P([1
  const [c1,c2]=sim(k,vd,[[0,mgd,inf]],[inf+after,inf+after+g]);if(c2<1.2)continue;const x=await run('first-dose',{mgd,inf,t0:hm(t0),c1:c1.toFixed(3),t1:hm(t0+(inf+after)*60),c2:c2.toFixed(3),t2:hm(t0+(inf+after+g)*60),wt});out.push({tab:'fd',k,vd,wt,...x})}
 for(let i=0;i<120;i++){const k=U(.05,.2),wt=U(45,140)|0,vd=U(.5,.9)*wt,tau=P([8,12,24]),mg=P([750,1000,1250,1500,1750]),inf=mg<1000?1:mg/1000,pre=R()<.5,n=Math.ceil(60/tau)+Math.ceil(7*.693/k/tau),T=n*tau,ds=[];for(let j=0;j<=n;j++)ds.push([j*tau,mg,inf]);const t0=U(0,1439)|0,before=.5,after=2,gap=pre?0:Math.min(tau-inf-after-.25,8);if(!pre&&gap<2)continue;
  const [pk,x2]=sim(k,vd,ds,pre?[T+inf+after,T-before]:[T+inf+after,T+inf+after+gap]);if(x2<1.2)continue;
- const o={smg:mg,iv:tau,sinf:inf,pat:pre?'pre':'post',ts0:hm(t0),s1:pk.toFixed(3),ts1:hm(t0+(inf+after)*60),s2:x2.toFixed(3),ts2:hm(pre?t0-before*60:t0+(inf+after+gap)*60),wt};const x=await run('steady-state',o);
+ const o={nd:'ss',smg:mg,iv:tau,sinf:inf,pat:pre?'pre':'post',ts0:hm(t0),s1:pk.toFixed(3),ts1:hm(t0+(inf+after)*60),s2:x2.toFixed(3),ts2:hm(pre?t0-before*60:t0+(inf+after+gap)*60),wt};const x=await run('steady-state',o);
  // true AUC over one interval by the trapezoid rule on the simulated curve
  const q=[];for(let j=0;j<=240;j++)q.push(T-tau+tau*j/240);const cs=sim(k,vd,ds,q);let auc=0;for(let j=1;j<=240;j++)auc+=(cs[j]+cs[j-1])/2*tau/240;out.push({tab:'ss',k,vd,wt,mg,tau,pre,trueAUC:auc*24/tau,...x})}
 for(let i=0;i<200;i++){const o={age:U(18,95)|0,sex:P(['m','f']),ht:U(58,76)|0,wt:U(42,190)|0,scr:U(.5,3).toFixed(1)};const x=await run('start',o);out.push({tab:'st',o,...x})}
