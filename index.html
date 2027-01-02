@@ -169,6 +169,7 @@ fieldset{border:0;margin:0;padding:0}
 .reg tr[data-on] td{background:var(--pick);font-weight:650}.reg tr[data-on] td:not(:last-child){box-shadow:1px 0 0 var(--pick)}.reg tr[data-on] button{color:inherit;font-weight:700}
 .reg tr[data-on] td:first-child{border-radius:10px 0 0 10px}.reg tr[data-on] td:last-child{border-radius:0 10px 10px 0}
 .reg tr[data-now]:not([data-on]) td:not(.off){color:var(--mute)}.reg tr[data-now] button{color:inherit;font-weight:inherit}
+.reg .near th{width:auto;text-align:left;color:var(--mute);padding:14px 10px 4px;border-top:1px solid var(--line)}
 .reg .off{color:var(--bad);font-weight:650}
 .step{display:grid;grid-template-columns:minmax(44px,46px) minmax(44px,1fr) minmax(44px,46px);align-items:center;height:48px;border-radius:10px;background:var(--field)}
 .step button{padding:0;background:none;font-size:23px;font-weight:500;color:var(--act)}.step button:disabled{opacity:.35;cursor:default}
@@ -229,10 +230,10 @@ dialog ul{padding-left:20px;display:grid;gap:7px;list-style:disc}
   <h3>How doses are chosen</h3>
   <ul>
     <li><b>Suggested regimen:</b> the app finds the doses with an AUC of 400 to 600 at q6h, q8h, q12h, q18h, q24h and q36h. It keeps those with a trough of 10 to 20 mcg/mL if there are any. It then prefers a dose worth ordering (7.5 to 30 mg/kg), then q8h, q12h and q24h ahead of q6h, q18h and q36h, then the trough closest to 10 to 15, then a maintenance dose of 10 to 20 mg/kg actual weight. On Steady state, ties go to the current interval. Other ties go to the AUC closest to 500.</li>
-    <li><b>Meningitis:</b> choosing it on Start, First dose or Steady state moves the trough goal to 15 to 20 mcg/mL, which the guideline suggests for meningitis, with the same AUC goal of 400 to 600. A current dose with its AUC at goal but its trough outside 15 to 20 is changed if another dose reaches both.</li>
+    <li><b>Meningitis:</b> choosing it on Start, First dose or Steady state moves the trough goal to 15 to 20 mcg/mL, which the guideline suggests for meningitis, with the same AUC goal of 400 to 600. A current dose with its AUC at goal but its trough outside 14 to 20 is changed if another dose reaches both.</li>
     <li><b>Levels before steady state:</b> Steady state asks for the dose number. For the 2nd to 6th, it also asks for the load, adds up the doses given, and finds the clearance that fits. After a load it asks how long it was until the next dose, because that gap is often shorter or longer than one interval. It assumes the other doses were on time. AUC, peak and trough are what the current dose reaches at steady state. From the 7th dose it assumes steady state.</li>
     <li><b>Children:</b> First dose and Steady state follow the UK HealthCare method instead. The daily dose for an AUC of 500 is divided at the current interval, or after one dose at the interval closest to ln(40 / 10) / k + infusion time. The dose must have an AUC of 400 to 600 and meet the trough goal for the infection: 15 to 20 for CNS, 10 to 20 for bone, joint and MRSA lung, 7 or higher for others. If it can't within 22.5 mg/kg per dose, the app uses an interval that can, with the trough closest to 10. If no interval does, it keeps the first interval and the AUC goal. The list shows one dose for each interval.</li>
-    <li><b>Dose list:</b> ranks every dose with an AUC of 400 to 600 and a trough of 10 to 20 by the rules above, across all intervals, and shows the best 5 in order, for adults. If none meets both, it shows the closest one and says so. You can still set any other dose with the controls under the list.</li>
+    <li><b>Dose list:</b> ranks every dose with an AUC of 400 to 600 and a trough of 10 to 20 by the rules above, across all intervals, and shows the best 5 in order, for adults. Under them, up to 3 doses just under the trough goal are listed: a trough of 9.0 to 9.9, or 14.0 to 14.9 for meningitis, with the AUC still at 400 to 600. If no dose meets both goals, the best of those is suggested. If there are none, it shows the closest dose and says so. You can still set any other dose with the controls under the list.</li>
     <li><b>Rounding:</b> adult doses go to the nearest 250 mg.</li>
     <li><b>Peak and trough:</b> predictions account for the infusion time. The UK HealthCare guidelines do that for children, but treat adult doses as a bolus, which reads about 5 to 10% higher. The dose a patient is already on shows the measured values.</li>
     <li><b>Infusion time:</b> 1 hour up to 1,000 mg, 1.5 hours for 1,250 mg, 2 hours for 1,500 to 2,000 mg, 2.25 hours for 2,250 mg and 2.5 hours for 2,500 mg. A dose between steps uses the next one up.</li>
@@ -261,7 +262,7 @@ dialog ul{padding-left:20px;display:grid;gap:7px;list-style:disc}
   <h3>Your entries</h3>
   <p>They stay in this browser tab and go nowhere. There is no place for a name or record number. "New patient" clears everything, with an Undo for 10 seconds or until you type. Only your choice of in or cm is remembered.</p>
   <button id="share" type="button" style="margin-top:18px;color:var(--act)">Share this app</button>
-  <p style="margin-top:14px;color:var(--mute)">Version 2.2</p>
+  <p style="margin-top:14px;color:var(--mute)">Version 2.3</p>
 </div></dialog>
 
 <script>
@@ -293,15 +294,17 @@ const ADULT={std:{lo:10,hi:20,plo:10,phi:15},men:{lo:15,hi:20,plo:15,phi:20,t:'1
 /* doses worth ordering: 7.5 mg/kg is the guideline's smallest maintenance dose, 30 its largest usual dose, a load.
    In children its tables stop at 22.5 mg/kg per dose (90 mg/kg/day over four doses) */
 const DOABLE={adult:[7.5,30],ped:[0,22.5]},doable=(mg,kg,w='adult')=>!kg||inGoal(mg/kg,...DOABLE[w]);
+/* adults: a trough up to 1 mcg/mL under the goal (9.0 to 9.9, or 14.0 to 14.9 in meningitis), with a dose worth ordering */
+const justUnder=(t,lo)=>inGoal(t,lo-1,lo-.1);
 /* Every dose at every interval, best first. AUC of 400 to 600 comes first, then the trough goal, then a dose worth ordering,
    then q8h, q12h or q24h over q6h, q18h or q36h, then the trough closest to 10 to 15 (15 to 20 in meningitis), then a dose of 10 to 20 mg/kg.
    Ties go to the current interval (keep), then the AUC closest to 500, then the longer interval.
-   If no trough is in the goal, the closest trough comes before the interval. maxDay limits the daily dose (starting doses in obesity). */
+   If no trough is in the goal, one just under it comes next, by the same rules. If none is, the closest trough comes before the interval. maxDay limits the daily dose (starting doses in obesity). */
 function regimens({k,vd,kg,step=250,keep,men,maxDay=Infinity}){
   const g=ADULT[men?'men':'std'],cl=k*vd,max=down(CAP,step),out=[],odd=r=>![8,12,24].includes(r.tau),near500=r=>Math.abs(r.auc-GOAL),top=tau=>Math.min(max,down(maxDay*tau/24,step));
-  const at=(d,tau)=>predict(d,tau,autoInf(d),k,vd),ok=r=>inGoal(r.tr,g.lo,g.hi),far=r=>outside(r.tr,g.plo,g.phi),cmp=(a,b)=>{
+  const at=(d,tau)=>predict(d,tau,autoInf(d),k,vd),ok=r=>inGoal(r.tr,g.lo,g.hi),tier=r=>ok(r)?2:justUnder(r.tr,g.lo)&&doable(r.mg,kg)?1:0,far=r=>outside(r.tr,g.plo,g.phi),cmp=(a,b)=>{
     const q=odd(a)-odd(b),r=far(a)-far(b),w=kg?wtOff(a.mg/kg)-wtOff(b.mg/kg):0;
-    return ok(b)-ok(a)||doable(b.mg,kg)-doable(a.mg,kg)||(ok(a)&&q)||(Math.abs(r)>1e-6?r:q)||(Math.abs(w)>1e-6?w:0)||(b.tau===keep)-(a.tau===keep)||near500(a)-near500(b)||b.tau-a.tau};
+    return tier(b)-tier(a)||doable(b.mg,kg)-doable(a.mg,kg)||(tier(a)&&q)||(Math.abs(r)>1e-6?r:q)||(Math.abs(w)>1e-6?w:0)||(b.tau===keep)-(a.tau===keep)||near500(a)-near500(b)||b.tau-a.tau};
   for(const tau of TAUS){const u=cl*tau/24;for(let d=Math.max(step,Math.ceil(400*u/step-1e-9)*step);d<=Math.min(top(tau),600*u+1e-9);d+=step)out.push(at(d,tau))}
   if(out.length){out.sort(cmp);out.best=out[0];return out}
   /* nothing lands in range: closest AUC at each interval */
@@ -370,7 +373,7 @@ function trough({mg,tau,inf,c,t,vd}){
 }
 function neonate(gaW,gaD,days){const pma=gaW*7+gaD+days,w=Math.floor(pma/7);return{w,d:pma%7,tau:w<=28?(days<=14?18:12):w<=43?(days<=14?12:8):6}}
 function child(yrs,deep){return yrs<9?{day:deep?90:70,tau:6}:yrs<13?{day:deep?70:60,tau:6}:yrs<17?(deep?{day:70,tau:6}:{day:60,tau:8}):{adult:true}}
-window.PK={ADULT,doable,inGoal,early,earlyTrough,pedRegimens,crcl,kFromCrcl,predict,regimens,loading,firstDose,steady,trough,popVd,neonate,child,autoInf};
+window.PK={ADULT,doable,inGoal,justUnder,early,earlyTrough,pedRegimens,crcl,kFromCrcl,predict,regimens,loading,firstDose,steady,trough,popVd,neonate,child,autoInf};
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s),num=n=>Math.round(n).toLocaleString('en-US'),mg=n=>num(n)+'\u00a0mg',d1=n=>n.toFixed(1),d2=n=>n.toFixed(2),d3=n=>n.toFixed(3);
 const r1=n=>Math.round(n*10)/10,trim=n=>String(Math.round(n*100)/100),hr=h=>trim(h)+'\u00a0h';
@@ -484,39 +487,45 @@ const stats=(r,kg,guess)=>{const s=st(r.auc),g=guess&&s[0]==='ok';return cells([
 /* ---------- regimens ---------- */
 let CH=null;
 /* both goals, as shown on screen: AUC of 400 to 600 and trough of 10 to 20. In children the trough goal goes by infection */
-const TOP=5;
+const TOP=5,NEAR=3;
 function chooser({k,vd,ped,kg,step=250,cur,now,keep,slow,maxDay=Infinity}){
-  const men=!ped&&isMen(),goal=ped?GOALS[S.v.trg]:men?ADULT.men:ADULT.std,tOk=t=>inGoal(t,goal.lo,goal.hi),meets=o=>o.auc>=399.5&&o.auc<=600.5&&tOk(o.tr);
+  const men=!ped&&isMen(),goal=ped?GOALS[S.v.trg]:men?ADULT.men:ADULT.std,tOk=t=>inGoal(t,goal.lo,goal.hi),aOk=o=>o.auc>=399.5&&o.auc<=600.5,meets=o=>aOk(o)&&tOk(o.tr),
+    /* adults: AUC at goal, trough up to 1 under it. Close enough to offer, in a group of its own */
+    under=t=>!ped&&justUnder(t,goal.lo),nearly=o=>aOk(o)&&under(o.tr);
   const opts=ped?pedRegimens({k,vd,step,tau:keep,lo:goal.lo,hi:goal.hi,kg}):regimens({k,vd,kg,step,keep,men,maxDay}),
     /* in meningitis, an AUC at goal isn't enough to keep a dose whose trough misses 15 to 20, if another dose reaches both */
-    swap=men&&!!cur&&!slow&&!tOk(now.tr)&&opts.some(o=>meets(o)&&doable(o.mg,kg)&&!(o.mg===now.mg&&o.tau===now.tau));
+    swap=men&&!!cur&&!slow&&!tOk(now.tr)&&!under(now.tr)&&opts.some(o=>meets(o)&&doable(o.mg,kg)&&!(o.mg===now.mg&&o.tau===now.tau));
   if(swap)cur=null;
   const plan=ped?{goal,calc:opts.calc,pref:opts.pref,now:keep}:null,base=cur||opts.best,m=S.reg[S.t]&&{...S.reg[S.t],mg:Math.min(S.reg[S.t].mg,CAP)};
   /* the current dose keeps the peak and trough that came from the patient's own levels */
   const own=(o,t=0)=>now&&o.mg===now.mg&&o.tau===now.tau&&(!t||t===now.t)?{...o,t:now.t,pk:now.pk,tr:now.tr,from:now.from}:o;
   opts.forEach((o,i)=>{opts[i]=own(o)});
   const r=m?own(predict(m.mg,m.tau,m.t||autoInf(m.mg),k,vd),m.t):own({...base}),all=opts.filter(o=>meets(o)&&!(now&&o.mg===now.mg&&o.tau===now.tau)),fit=all.filter(o=>doable(o.mg,kg,ped?'ped':'adult')),good=fit.length?fit:all,fits=good.length>0,level=!!slow&&!m&&!cur;CH={r,step,ped};
-  if(level&&!fits)return{t:'',adj:'',r,n:[],w:[],level,fits,plan,goal};
+  const isNow=o=>now&&o.mg===now.mg&&o.tau===now.tau,low1=opts.filter(o=>nearly(o)&&!isNow(o)&&doable(o.mg,kg)).slice(0,NEAR),any=fits||low1.length>0;
+  if(level&&!any)return{t:'',adj:'',r,n:[],w:[],level,fits:any,plan,goal};
   /* list the best doses that meet both goals, best first. The current dose has its own row. If none does, list the closest one and say so.
      A dose set by hand that meets both goals but isn't among the best goes last */
-  const same=o=>!level&&o.mg===r.mg&&o.tau===r.tau,list=fits?good.slice(0,TOP):cur?[]:[own({...opts.best})],rows=!level&&meets(r)&&!list.some(same)&&!(now&&same(now))?[...list,r]:list;
-  const head=level?'Schedules that meet both goals':fits?'Best doses that meet both goals':cur?'No other dose meets both goals':'No dose meets both goals. Closest:',nowOn=now&&same(now)&&!rows.some(same);
-  const ts=[...new Set([1,1.25,1.5,1.75,2,2.25,2.5,3,r.t])].sort((a,b)=>a-b),cell=a=>`<td${a<399.5||a>600.5?' class="off"':''}>${num(a)}</td>`,low=a=>`<td${!tOk(a)?' class="off"':''}>${d1(a)}</td>`;
-  const t=`<section><h2>${head}</h2><table class="reg"><thead><tr><th>Tap to pick</th><th>mg/kg</th><th>AUC</th><th>Peak</th><th>Trough</th></tr></thead><tbody>${now?`<tr data-now${nowOn?' data-on':''}><td>${now.mg<=CAP?`<button type="button" id="opn" data-act="op" data-mg="${now.mg}" data-tau="${now.tau}" aria-pressed="${same(now)}">Now ${num(now.mg)}\u00a0q${now.tau}h</button>`:`<span>Now ${num(now.mg)}\u00a0q${now.tau}h</span>`}</td><td>${d1(now.mg/kg)}</td>${cell(now.auc)}<td>${d1(now.pk)}</td>${low(now.tr)}</tr>`:''}${rows.map((o,i)=>`<tr${same(o)?' data-on':''}><td><button type="button" id="op${i}" data-act="op" data-mg="${o.mg}" data-tau="${o.tau}" aria-pressed="${same(o)}">${num(o.mg)}<span class="mg"> mg</span> q${o.tau}h</button></td><td>${d1(o.mg/kg)}</td>${cell(o.auc)}<td>${d1(o.pk)}</td>${low(o.tr)}</tr>`).join('')}</tbody></table></section>`;
+  const same=o=>!level&&o.mg===r.mg&&o.tau===r.tau,list=fits?good.slice(0,TOP):cur||low1.length?[]:[own({...opts.best})],rows=!level&&meets(r)&&!list.some(same)&&!(now&&same(now))?[...list,r]:list,
+    nears=!level&&nearly(r)&&!low1.some(same)&&!(now&&same(now))?[...low1,r]:low1;
+  const head=level?(fits?'Schedules that meet both goals':'No schedule meets both goals'):fits?'Best doses that meet both goals':cur?'No other dose meets both goals':low1.length?'No dose meets both goals':'No dose meets both goals. Closest:',nowOn=now&&same(now)&&!rows.some(same);
+  const ts=[...new Set([1,1.25,1.5,1.75,2,2.25,2.5,3,r.t])].sort((a,b)=>a-b),cell=a=>`<td${a<399.5||a>600.5?' class="off"':''}>${num(a)}</td>`,low=a=>`<td${!tOk(a)&&!under(a)?' class="off"':''}>${d1(a)}</td>`;
+  const line1=(o,i)=>`<tr${same(o)?' data-on':''}><td><button type="button" id="op${i}" data-act="op" data-mg="${o.mg}" data-tau="${o.tau}" aria-pressed="${same(o)}">${num(o.mg)}<span class="mg"> mg</span> q${o.tau}h</button></td><td>${d1(o.mg/kg)}</td>${cell(o.auc)}<td>${d1(o.pk)}</td>${low(o.tr)}</tr>`;
+  const t=`<section><h2>${head}</h2><table class="reg"><thead><tr><th>Tap to pick</th><th>mg/kg</th><th>AUC</th><th>Peak</th><th>Trough</th></tr></thead><tbody>${now?`<tr data-now${nowOn?' data-on':''}><td>${now.mg<=CAP?`<button type="button" id="opn" data-act="op" data-mg="${now.mg}" data-tau="${now.tau}" aria-pressed="${same(now)}">Now ${num(now.mg)}\u00a0q${now.tau}h</button>`:`<span>Now ${num(now.mg)}\u00a0q${now.tau}h</span>`}</td><td>${d1(now.mg/kg)}</td>${cell(now.auc)}<td>${d1(now.pk)}</td>${low(now.tr)}</tr>`:''}${rows.map(line1).join('')}</tbody>${nears.length?`<tbody class="near"><tr><th colspan="5" scope="rowgroup">Just under the trough goal of ${goal.lo}</th></tr>${nears.map((o,i)=>line1(o,i+rows.length)).join('')}</tbody>`:''}</table></section>`;
   const adj=`<div class="adj f"><div><label for="rmg">Dose, mg</label><div class="step"><button type="button" id="dn" data-act="dn" aria-label="Lower the dose">−</button><input id="rmg" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="${r.mg}"><button type="button" id="up" data-act="up" aria-label="Raise the dose"${r.mg>=CAP?' disabled':''}>+</button></div></div><div><label for="rtau">Every</label><select id="rtau">${TAUS.map(n=>`<option value="${n}"${n===r.tau?' selected':''}>${n} h</option>`).join('')}</select></div><div><label for="rt">Infuse over</label><select id="rt">${ts.map(n=>`<option value="${n}"${n===r.t?' selected':''}>${n} h</option>`).join('')}</select></div></div>`;
   const w=[];
   if(r.auc<399.5)w.push(`Predicted AUC is ${num(r.auc)}, below 400.`);if(r.auc>600.5)w.push(`Predicted AUC is ${num(r.auc)}, above 600.`);
   const T=r.from?`${r.from} trough`:'Predicted trough';
   const tr=Math.round(r.tr*10)/10;
   if(tr>20)w.push(`${T} is ${d1(r.tr)}, above 20.`);
-  else if(tr<goal.lo)w.push(`${T} is ${d1(r.tr)}, below ${goal.lo}.`);
+  else if(tr<goal.lo&&!under(r.tr))w.push(`${T} is ${d1(r.tr)}, below ${goal.lo}.`);
   if(maxDay<Infinity&&r.day>maxDay+.5)w.push(`This is ${mg(r.day)} a day. Starting doses in obesity typically stay at or under ${mg(maxDay)}.`);
   const n=swap&&!m?[`The current dose has an AUC at goal, but a trough of ${d1(now.tr)}. This one reaches 15 to 20 for meningitis.`]:[];
+  if(under(r.tr)&&!level)n.unshift(`${T} is ${d1(r.tr)}, just under the goal of ${goal.lo} to ${goal.hi}.`);
   if(r.tau>24&&!level)n.push('The AUC for an interval over 24 hours is a daily average. The first 24 hours run higher.');
   if(tr>15&&tr<=20&&!level)(men?n:n).unshift(`${T} is ${d1(r.tr)}.${men?' This is the meningitis goal. AKI risk rises above 15.':' AKI risk rises above 15.'}`);
   if(!ped&&wtOff(r.mg/kg)&&!level)(m?w:n).unshift(`This is ${d1(r.mg/kg)} mg/kg per dose, outside the preferred 10 to 20.`);
   if(!level&&kg&&!doable(r.mg,kg,ped?'ped':'adult'))w.unshift(`${d1(r.mg/kg)} mg/kg per dose is ${r.mg/kg<10?'lower':'higher'} than this guideline's ${ped?'tables go':'doses go'}. Check the numbers.`);
-  return{t,adj,r,n,w:level?[]:w,mine:!!m,kept:!m&&!!cur,level,fits,plan,goal};
+  return{t,adj,r,n,w:level?[]:w,mine:!!m,kept:!m&&!!cur,level,fits:any,near:nearly(r),plan,goal};
 }
 /* the steps every regimen shares */
 /* children: how the interval was reached */
@@ -524,7 +533,7 @@ const pedTau=(p,ch,r=ch.r,c=ch.plan)=>row('Interval',`q${r.tau}h`,ch.kept?'':`${
   ch.mine?'Your choice':ch.kept?'The current dose, kept because its AUC is at goal':r.tau===c.now?'The current interval, with the daily dose changed in proportion to the AUC':r.tau===c.pref?'The standard interval closest to the calculated one':`${c.now?'The current interval':'The interval closest to that'} has no dose that meets both goals within 22.5 mg/kg. This one comes closest, with the trough nearest to 10`);
 const regMath=(p,ch,kg,r=ch.r)=>[
   ...(ch.goal.t?[row('Trough goal',ch.goal.t,'',ch.goal.n)]:[]),
-  ch.plan?pedTau(p,ch):row('Interval',`q${r.tau}h`,'',ch.mine?'Your choice':ch.kept?'The current dose, kept because its AUC is at goal':`AUC of 400 to 600 and trough of ${ch.goal.lo} to ${ch.goal.hi}, then a dose worth ordering, then q8h, q12h or q24h, then the trough closest to ${ch.goal.plo} to ${ch.goal.phi}, then 10 to 20 mg/kg`),
+  ch.plan?pedTau(p,ch):row('Interval',`q${r.tau}h`,'',ch.mine?'Your choice':ch.kept?'The current dose, kept because its AUC is at goal':ch.near?`No dose has an AUC of 400 to 600 and a trough of ${ch.goal.lo} to ${ch.goal.hi}, so this is the best with a trough up to 1 under it`:`AUC of 400 to 600 and trough of ${ch.goal.lo} to ${ch.goal.hi}, then a dose worth ordering, then q8h, q12h or q24h, then the trough closest to ${ch.goal.plo} to ${ch.goal.phi}, then 10 to 20 mg/kg`),
   row('Dose for an AUC of 500',mg(p.tdd*r.tau/24),`${fr('daily dose × '+TAU,'24')} = ${fr(`${num(p.tdd)} × ${r.tau}`,'24')}`,`Using ${mg(r.mg)}${kg?`, ${d1(r.mg/kg)} mg/kg`:''}, over ${hr(r.t)}`),
   row('AUC of the chosen regimen',num(r.auc),`${fr('dose given per day','Cl')} = ${fr(num(r.day),d2(p.cl))}`),
   ...(r.from?[row('Peak and trough on this dose',`${d1(r.pk)} and ${d1(r.tr)}`,'',r.from==='Measured'?'The true peak and trough above':'From the trough and the k above')]:[

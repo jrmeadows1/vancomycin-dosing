@@ -26,7 +26,7 @@ Once installed, it works with no signal.
 
 On First dose and Steady state, children follow the UK HealthCare method instead: the daily dose for an AUC of 500, at the current or calculated interval, with a trough goal set by the infection.
 
-The dose list ranks every dose with an AUC of 400 to 600 and a trough of 10 to 20 this way, across all intervals, and shows the best 5 in order. If none does, it shows the closest one and says so.
+The dose list ranks every dose with an AUC of 400 to 600 and a trough of 10 to 20 this way, across all intervals, and shows the best 5 in order. Up to 3 doses with a trough just under the goal (9.0 to 9.9, or 14.0 to 14.9 for meningitis) are listed below them. If no dose meets both goals, the best of those is suggested, and if there are none, the closest dose.
 
 No single dose is over 2,500 mg. With a BMI of 30 or more, starting doses stay at or under 4,500 mg a day. Elsewhere the daily dose is not limited, but it warns above 4,500 mg.
 

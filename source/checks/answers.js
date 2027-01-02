@@ -52,6 +52,9 @@ const T=[ // tab, entries, what the answer bar must show
 ['first-dose',{wt:84,mgd:2000,inf:2,t0:'0800',c1:30,t1:'1200',c2:9,t2:'2200'},'Give 1,500 mg q12h','Next dose was due 2000 One new interval after the dose that was given. Already past when C2 was drawn'],
 ['start',{wt:78,ht:69,crcl:55},'Then 1,250 mg q24h','Using the CrCl you entered, 55 mL/min.'],
 ['start',{age:60,sex:'m',wt:190,ht:70,scr:.9},'Then 1,500 mg q8h AUC, low 325','Held to 4,500 mg a day'],
+// a trough just under the goal
+['steady-state',{pat:'post',smg:1000,iv:12,sinf:1,ts0:'0900',s1:29,ts1:'1200',s2:15,ts2:'2030',wt:78,ind2:'men'},'AUC now 550 at goal Keep 1,000 mg q12h','trough is 14.4, just under the goal of 15 to 20.'],
+['start',{wt:50,ht:65,crcl:41,ind2:'men'},'Then 750 mg q24h','No dose meets both goals Tap to pick mg/kg AUC Peak Trough Just under the trough goal of 15 750 mg q24h'],
 // a true AUC of 559 after a 2,000 mg load, from levels around doses 2, 3 and 4
 ['steady-state',{nd:'2',sld:2000,gl:12,pat:'post',smg:1000,iv:12,sinf:1,ts0:'0900',s1:30.11,ts1:'1200',s2:17.33,ts2:'2030',wt:78},'AUC on this dose 560 at goal'],
 ['steady-state',{nd:'2',sld:2000,gl:12,pat:'pre',smg:1000,iv:12,sinf:1,ts0:'0900',s1:30.11,ts1:'1200',s2:18.39,ts2:'0830',wt:78},/AUC on this dose 5(59|60) at goal/],

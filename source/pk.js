@@ -25,15 +25,17 @@ const ADULT={std:{lo:10,hi:20,plo:10,phi:15},men:{lo:15,hi:20,plo:15,phi:20,t:'1
 /* doses worth ordering: 7.5 mg/kg is the guideline's smallest maintenance dose, 30 its largest usual dose, a load.
    In children its tables stop at 22.5 mg/kg per dose (90 mg/kg/day over four doses) */
 const DOABLE={adult:[7.5,30],ped:[0,22.5]},doable=(mg,kg,w='adult')=>!kg||inGoal(mg/kg,...DOABLE[w]);
+/* adults: a trough up to 1 mcg/mL under the goal (9.0 to 9.9, or 14.0 to 14.9 in meningitis), with a dose worth ordering */
+const justUnder=(t,lo)=>inGoal(t,lo-1,lo-.1);
 /* Every dose at every interval, best first. AUC of 400 to 600 comes first, then the trough goal, then a dose worth ordering,
    then q8h, q12h or q24h over q6h, q18h or q36h, then the trough closest to 10 to 15 (15 to 20 in meningitis), then a dose of 10 to 20 mg/kg.
    Ties go to the current interval (keep), then the AUC closest to 500, then the longer interval.
-   If no trough is in the goal, the closest trough comes before the interval. maxDay limits the daily dose (starting doses in obesity). */
+   If no trough is in the goal, one just under it comes next, by the same rules. If none is, the closest trough comes before the interval. maxDay limits the daily dose (starting doses in obesity). */
 function regimens({k,vd,kg,step=250,keep,men,maxDay=Infinity}){
   const g=ADULT[men?'men':'std'],cl=k*vd,max=down(CAP,step),out=[],odd=r=>![8,12,24].includes(r.tau),near500=r=>Math.abs(r.auc-GOAL),top=tau=>Math.min(max,down(maxDay*tau/24,step));
-  const at=(d,tau)=>predict(d,tau,autoInf(d),k,vd),ok=r=>inGoal(r.tr,g.lo,g.hi),far=r=>outside(r.tr,g.plo,g.phi),cmp=(a,b)=>{
+  const at=(d,tau)=>predict(d,tau,autoInf(d),k,vd),ok=r=>inGoal(r.tr,g.lo,g.hi),tier=r=>ok(r)?2:justUnder(r.tr,g.lo)&&doable(r.mg,kg)?1:0,far=r=>outside(r.tr,g.plo,g.phi),cmp=(a,b)=>{
     const q=odd(a)-odd(b),r=far(a)-far(b),w=kg?wtOff(a.mg/kg)-wtOff(b.mg/kg):0;
-    return ok(b)-ok(a)||doable(b.mg,kg)-doable(a.mg,kg)||(ok(a)&&q)||(Math.abs(r)>1e-6?r:q)||(Math.abs(w)>1e-6?w:0)||(b.tau===keep)-(a.tau===keep)||near500(a)-near500(b)||b.tau-a.tau};
+    return tier(b)-tier(a)||doable(b.mg,kg)-doable(a.mg,kg)||(tier(a)&&q)||(Math.abs(r)>1e-6?r:q)||(Math.abs(w)>1e-6?w:0)||(b.tau===keep)-(a.tau===keep)||near500(a)-near500(b)||b.tau-a.tau};
   for(const tau of TAUS){const u=cl*tau/24;for(let d=Math.max(step,Math.ceil(400*u/step-1e-9)*step);d<=Math.min(top(tau),600*u+1e-9);d+=step)out.push(at(d,tau))}
   if(out.length){out.sort(cmp);out.best=out[0];return out}
   /* nothing lands in range: closest AUC at each interval */
@@ -102,5 +104,5 @@ function trough({mg,tau,inf,c,t,vd}){
 }
 function neonate(gaW,gaD,days){const pma=gaW*7+gaD+days,w=Math.floor(pma/7);return{w,d:pma%7,tau:w<=28?(days<=14?18:12):w<=43?(days<=14?12:8):6}}
 function child(yrs,deep){return yrs<9?{day:deep?90:70,tau:6}:yrs<13?{day:deep?70:60,tau:6}:yrs<17?(deep?{day:70,tau:6}:{day:60,tau:8}):{adult:true}}
-window.PK={ADULT,doable,inGoal,early,earlyTrough,pedRegimens,crcl,kFromCrcl,predict,regimens,loading,firstDose,steady,trough,popVd,neonate,child,autoInf};
+window.PK={ADULT,doable,inGoal,justUnder,early,earlyTrough,pedRegimens,crcl,kFromCrcl,predict,regimens,loading,firstDose,steady,trough,popVd,neonate,child,autoInf};
 

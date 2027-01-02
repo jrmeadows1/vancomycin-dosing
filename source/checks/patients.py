@@ -6,7 +6,7 @@ D=json.load(open('patients.json'));f=lambda s:float(re.sub(r'[^0-9.\-]','',s.spl
 R={}
 def add(k,e):R.setdefault(k,[]).append(e)
 def worst(k):v=R[k];print(f"{k:46s} n={len(v):4d} worst={max(v):.3%} mean={sum(v)/len(v):.3%}")
-bad=[];lists=0;caps=0;below=0;near=0;listed=[]
+bad=[];lists=0;caps=0;below=0;near=0;under1=0;listed=[]
 for d in D:
     L=d['L'];a=d['ans']
     if d['tab'] in('fd','ss'):
@@ -38,6 +38,9 @@ for d in D:
         rs=ranked(k,v,kg,d.get('tau',0),maxday=cap)
         ok=[z for z in rs if not z[0][0]];fit=[z for z in ok if not z[0][1]]
         return [z[1:] for z in (fit or ok) if z[1:]!=(d.get('mg'),d.get('tau'))][:5]
+    def under(k,v): return [z[1:] for z in ranked(k,v,kg,d.get('tau',0),maxday=cap) if z[0][0]==1 and z[1:]!=(d.get('mg'),d.get('tau'))][:3]
+    low=[tuple(int(z.replace(',','')) for z in re.match(r'([\d,]+) mg q(\d+)h',r.replace('\u00a0',' ')).groups()) for r in d['near']];under1+=bool(low)
+    if d['head'] and low!=under(K,V) and (d['tab']=='st' or low not in [under(K*(1+a/1000),V*(1+b/1000)) for a in range(-2,3) for b in range(-2,3)]): bad.append(('just under the goal',d['tab'],low,under(K,V)))
     good=five(K,V)
     shown=[tuple(int(z.replace(',','')) for z in re.match(r'([\d,]+) mg q(\d+)h',r.replace('\u00a0',' ')).groups()) for r in d['rows']]
     if 'Best' in d['head']:
@@ -59,4 +62,5 @@ for k,v in R.items():
     if max(v)>top:bad.append((k,f'off by {max(v):.1%}, limit {top:.1%}'))
 print('lists compared with the five best',lists)
 print('doses listed per patient, average',round(sum(listed)/len(listed),1),'| patients shown only a closest dose',near)
+print('patients shown a dose just under the trough goal',under1)
 print('largest dose shown',caps,'| regimens outside 400-600:',below,'| problems',len(bad));print(*bad[:8],sep='\n')

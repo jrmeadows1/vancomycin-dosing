@@ -157,6 +157,7 @@ fieldset{border:0;margin:0;padding:0}
 .reg tr[data-on] td{background:var(--pick);font-weight:650}.reg tr[data-on] td:not(:last-child){box-shadow:1px 0 0 var(--pick)}.reg tr[data-on] button{color:inherit;font-weight:700}
 .reg tr[data-on] td:first-child{border-radius:10px 0 0 10px}.reg tr[data-on] td:last-child{border-radius:0 10px 10px 0}
 .reg tr[data-now]:not([data-on]) td:not(.off){color:var(--mute)}.reg tr[data-now] button{color:inherit;font-weight:inherit}
+.reg .near th{width:auto;text-align:left;color:var(--mute);padding:14px 10px 4px;border-top:1px solid var(--line)}
 .reg .off{color:var(--bad);font-weight:650}
 .step{display:grid;grid-template-columns:minmax(44px,46px) minmax(44px,1fr) minmax(44px,46px);align-items:center;height:48px;border-radius:10px;background:var(--field)}
 .step button{padding:0;background:none;font-size:23px;font-weight:500;color:var(--act)}.step button:disabled{opacity:.35;cursor:default}
@@ -208,10 +209,10 @@ dialog ul{padding-left:20px;display:grid;gap:7px;list-style:disc}
   <h3>How doses are chosen</h3>
   <ul>
     <li><b>Suggested regimen:</b> the app finds the doses with an AUC of 400 to 600 at q6h, q8h, q12h, q18h, q24h and q36h. It keeps those with a trough of 10 to 20 mcg/mL if there are any. It then prefers a dose worth ordering (7.5 to 30 mg/kg), then q8h, q12h and q24h ahead of q6h, q18h and q36h, then the trough closest to 10 to 15, then a maintenance dose of 10 to 20 mg/kg actual weight. On Steady state, ties go to the current interval. Other ties go to the AUC closest to 500.</li>
-    <li><b>Meningitis:</b> choosing it on Start, First dose or Steady state moves the trough goal to 15 to 20 mcg/mL, which the guideline suggests for meningitis, with the same AUC goal of 400 to 600. A current dose with its AUC at goal but its trough outside 15 to 20 is changed if another dose reaches both.</li>
+    <li><b>Meningitis:</b> choosing it on Start, First dose or Steady state moves the trough goal to 15 to 20 mcg/mL, which the guideline suggests for meningitis, with the same AUC goal of 400 to 600. A current dose with its AUC at goal but its trough outside 14 to 20 is changed if another dose reaches both.</li>
     <li><b>Levels before steady state:</b> Steady state asks for the dose number. For the 2nd to 6th, it also asks for the load, adds up the doses given, and finds the clearance that fits. After a load it asks how long it was until the next dose, because that gap is often shorter or longer than one interval. It assumes the other doses were on time. AUC, peak and trough are what the current dose reaches at steady state. From the 7th dose it assumes steady state.</li>
     <li><b>Children:</b> First dose and Steady state follow the UK HealthCare method instead. The daily dose for an AUC of 500 is divided at the current interval, or after one dose at the interval closest to ln(40 / 10) / k + infusion time. The dose must have an AUC of 400 to 600 and meet the trough goal for the infection: 15 to 20 for CNS, 10 to 20 for bone, joint and MRSA lung, 7 or higher for others. If it can't within 22.5 mg/kg per dose, the app uses an interval that can, with the trough closest to 10. If no interval does, it keeps the first interval and the AUC goal. The list shows one dose for each interval.</li>
-    <li><b>Dose list:</b> ranks every dose with an AUC of 400 to 600 and a trough of 10 to 20 by the rules above, across all intervals, and shows the best 5 in order, for adults. If none meets both, it shows the closest one and says so. You can still set any other dose with the controls under the list.</li>
+    <li><b>Dose list:</b> ranks every dose with an AUC of 400 to 600 and a trough of 10 to 20 by the rules above, across all intervals, and shows the best 5 in order, for adults. Under them, up to 3 doses just under the trough goal are listed: a trough of 9.0 to 9.9, or 14.0 to 14.9 for meningitis, with the AUC still at 400 to 600. If no dose meets both goals, the best of those is suggested. If there are none, it shows the closest dose and says so. You can still set any other dose with the controls under the list.</li>
     <li><b>Rounding:</b> adult doses go to the nearest 250 mg.</li>
     <li><b>Peak and trough:</b> predictions account for the infusion time. The UK HealthCare guidelines do that for children, but treat adult doses as a bolus, which reads about 5 to 10% higher. The dose a patient is already on shows the measured values.</li>
     <li><b>Infusion time:</b> 1 hour up to 1,000 mg, 1.5 hours for 1,250 mg, 2 hours for 1,500 to 2,000 mg, 2.25 hours for 2,250 mg and 2.5 hours for 2,500 mg. A dose between steps uses the next one up.</li>
@@ -239,7 +240,7 @@ dialog ul{padding-left:20px;display:grid;gap:7px;list-style:disc}
   </ul>
   <h3>Your entries</h3>
   <p>They stay in this browser tab and go nowhere. There is no place for a name or record number. "New patient" clears everything, with an Undo for 10 seconds or until you type. Only your choice of in or cm is remembered.</p>
-<!--SHARE-->  <p style="margin-top:14px;color:var(--mute)">Version 2.2</p>
+<!--SHARE-->  <p style="margin-top:14px;color:var(--mute)">Version 2.3</p>
 </div></dialog>
 
 <script>

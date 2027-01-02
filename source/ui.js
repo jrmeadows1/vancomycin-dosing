@@ -111,39 +111,45 @@ const stats=(r,kg,guess)=>{const s=st(r.auc),g=guess&&s[0]==='ok';return cells([
 /* ---------- regimens ---------- */
 let CH=null;
 /* both goals, as shown on screen: AUC of 400 to 600 and trough of 10 to 20. In children the trough goal goes by infection */
-const TOP=5;
+const TOP=5,NEAR=3;
 function chooser({k,vd,ped,kg,step=250,cur,now,keep,slow,maxDay=Infinity}){
-  const men=!ped&&isMen(),goal=ped?GOALS[S.v.trg]:men?ADULT.men:ADULT.std,tOk=t=>inGoal(t,goal.lo,goal.hi),meets=o=>o.auc>=399.5&&o.auc<=600.5&&tOk(o.tr);
+  const men=!ped&&isMen(),goal=ped?GOALS[S.v.trg]:men?ADULT.men:ADULT.std,tOk=t=>inGoal(t,goal.lo,goal.hi),aOk=o=>o.auc>=399.5&&o.auc<=600.5,meets=o=>aOk(o)&&tOk(o.tr),
+    /* adults: AUC at goal, trough up to 1 under it. Close enough to offer, in a group of its own */
+    under=t=>!ped&&justUnder(t,goal.lo),nearly=o=>aOk(o)&&under(o.tr);
   const opts=ped?pedRegimens({k,vd,step,tau:keep,lo:goal.lo,hi:goal.hi,kg}):regimens({k,vd,kg,step,keep,men,maxDay}),
     /* in meningitis, an AUC at goal isn't enough to keep a dose whose trough misses 15 to 20, if another dose reaches both */
-    swap=men&&!!cur&&!slow&&!tOk(now.tr)&&opts.some(o=>meets(o)&&doable(o.mg,kg)&&!(o.mg===now.mg&&o.tau===now.tau));
+    swap=men&&!!cur&&!slow&&!tOk(now.tr)&&!under(now.tr)&&opts.some(o=>meets(o)&&doable(o.mg,kg)&&!(o.mg===now.mg&&o.tau===now.tau));
   if(swap)cur=null;
   const plan=ped?{goal,calc:opts.calc,pref:opts.pref,now:keep}:null,base=cur||opts.best,m=S.reg[S.t]&&{...S.reg[S.t],mg:Math.min(S.reg[S.t].mg,CAP)};
   /* the current dose keeps the peak and trough that came from the patient's own levels */
   const own=(o,t=0)=>now&&o.mg===now.mg&&o.tau===now.tau&&(!t||t===now.t)?{...o,t:now.t,pk:now.pk,tr:now.tr,from:now.from}:o;
   opts.forEach((o,i)=>{opts[i]=own(o)});
   const r=m?own(predict(m.mg,m.tau,m.t||autoInf(m.mg),k,vd),m.t):own({...base}),all=opts.filter(o=>meets(o)&&!(now&&o.mg===now.mg&&o.tau===now.tau)),fit=all.filter(o=>doable(o.mg,kg,ped?'ped':'adult')),good=fit.length?fit:all,fits=good.length>0,level=!!slow&&!m&&!cur;CH={r,step,ped};
-  if(level&&!fits)return{t:'',adj:'',r,n:[],w:[],level,fits,plan,goal};
+  const isNow=o=>now&&o.mg===now.mg&&o.tau===now.tau,low1=opts.filter(o=>nearly(o)&&!isNow(o)&&doable(o.mg,kg)).slice(0,NEAR),any=fits||low1.length>0;
+  if(level&&!any)return{t:'',adj:'',r,n:[],w:[],level,fits:any,plan,goal};
   /* list the best doses that meet both goals, best first. The current dose has its own row. If none does, list the closest one and say so.
      A dose set by hand that meets both goals but isn't among the best goes last */
-  const same=o=>!level&&o.mg===r.mg&&o.tau===r.tau,list=fits?good.slice(0,TOP):cur?[]:[own({...opts.best})],rows=!level&&meets(r)&&!list.some(same)&&!(now&&same(now))?[...list,r]:list;
-  const head=level?'Schedules that meet both goals':fits?'Best doses that meet both goals':cur?'No other dose meets both goals':'No dose meets both goals. Closest:',nowOn=now&&same(now)&&!rows.some(same);
-  const ts=[...new Set([1,1.25,1.5,1.75,2,2.25,2.5,3,r.t])].sort((a,b)=>a-b),cell=a=>`<td${a<399.5||a>600.5?' class="off"':''}>${num(a)}</td>`,low=a=>`<td${!tOk(a)?' class="off"':''}>${d1(a)}</td>`;
-  const t=`<section><h2>${head}</h2><table class="reg"><thead><tr><th>Tap to pick</th><th>mg/kg</th><th>AUC</th><th>Peak</th><th>Trough</th></tr></thead><tbody>${now?`<tr data-now${nowOn?' data-on':''}><td>${now.mg<=CAP?`<button type="button" id="opn" data-act="op" data-mg="${now.mg}" data-tau="${now.tau}" aria-pressed="${same(now)}">Now ${num(now.mg)}\u00a0q${now.tau}h</button>`:`<span>Now ${num(now.mg)}\u00a0q${now.tau}h</span>`}</td><td>${d1(now.mg/kg)}</td>${cell(now.auc)}<td>${d1(now.pk)}</td>${low(now.tr)}</tr>`:''}${rows.map((o,i)=>`<tr${same(o)?' data-on':''}><td><button type="button" id="op${i}" data-act="op" data-mg="${o.mg}" data-tau="${o.tau}" aria-pressed="${same(o)}">${num(o.mg)}<span class="mg"> mg</span> q${o.tau}h</button></td><td>${d1(o.mg/kg)}</td>${cell(o.auc)}<td>${d1(o.pk)}</td>${low(o.tr)}</tr>`).join('')}</tbody></table></section>`;
+  const same=o=>!level&&o.mg===r.mg&&o.tau===r.tau,list=fits?good.slice(0,TOP):cur||low1.length?[]:[own({...opts.best})],rows=!level&&meets(r)&&!list.some(same)&&!(now&&same(now))?[...list,r]:list,
+    nears=!level&&nearly(r)&&!low1.some(same)&&!(now&&same(now))?[...low1,r]:low1;
+  const head=level?(fits?'Schedules that meet both goals':'No schedule meets both goals'):fits?'Best doses that meet both goals':cur?'No other dose meets both goals':low1.length?'No dose meets both goals':'No dose meets both goals. Closest:',nowOn=now&&same(now)&&!rows.some(same);
+  const ts=[...new Set([1,1.25,1.5,1.75,2,2.25,2.5,3,r.t])].sort((a,b)=>a-b),cell=a=>`<td${a<399.5||a>600.5?' class="off"':''}>${num(a)}</td>`,low=a=>`<td${!tOk(a)&&!under(a)?' class="off"':''}>${d1(a)}</td>`;
+  const line1=(o,i)=>`<tr${same(o)?' data-on':''}><td><button type="button" id="op${i}" data-act="op" data-mg="${o.mg}" data-tau="${o.tau}" aria-pressed="${same(o)}">${num(o.mg)}<span class="mg"> mg</span> q${o.tau}h</button></td><td>${d1(o.mg/kg)}</td>${cell(o.auc)}<td>${d1(o.pk)}</td>${low(o.tr)}</tr>`;
+  const t=`<section><h2>${head}</h2><table class="reg"><thead><tr><th>Tap to pick</th><th>mg/kg</th><th>AUC</th><th>Peak</th><th>Trough</th></tr></thead><tbody>${now?`<tr data-now${nowOn?' data-on':''}><td>${now.mg<=CAP?`<button type="button" id="opn" data-act="op" data-mg="${now.mg}" data-tau="${now.tau}" aria-pressed="${same(now)}">Now ${num(now.mg)}\u00a0q${now.tau}h</button>`:`<span>Now ${num(now.mg)}\u00a0q${now.tau}h</span>`}</td><td>${d1(now.mg/kg)}</td>${cell(now.auc)}<td>${d1(now.pk)}</td>${low(now.tr)}</tr>`:''}${rows.map(line1).join('')}</tbody>${nears.length?`<tbody class="near"><tr><th colspan="5" scope="rowgroup">Just under the trough goal of ${goal.lo}</th></tr>${nears.map((o,i)=>line1(o,i+rows.length)).join('')}</tbody>`:''}</table></section>`;
   const adj=`<div class="adj f"><div><label for="rmg">Dose, mg</label><div class="step"><button type="button" id="dn" data-act="dn" aria-label="Lower the dose">−</button><input id="rmg" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="${r.mg}"><button type="button" id="up" data-act="up" aria-label="Raise the dose"${r.mg>=CAP?' disabled':''}>+</button></div></div><div><label for="rtau">Every</label><select id="rtau">${TAUS.map(n=>`<option value="${n}"${n===r.tau?' selected':''}>${n} h</option>`).join('')}</select></div><div><label for="rt">Infuse over</label><select id="rt">${ts.map(n=>`<option value="${n}"${n===r.t?' selected':''}>${n} h</option>`).join('')}</select></div></div>`;
   const w=[];
   if(r.auc<399.5)w.push(`Predicted AUC is ${num(r.auc)}, below 400.`);if(r.auc>600.5)w.push(`Predicted AUC is ${num(r.auc)}, above 600.`);
   const T=r.from?`${r.from} trough`:'Predicted trough';
   const tr=Math.round(r.tr*10)/10;
   if(tr>20)w.push(`${T} is ${d1(r.tr)}, above 20.`);
-  else if(tr<goal.lo)w.push(`${T} is ${d1(r.tr)}, below ${goal.lo}.`);
+  else if(tr<goal.lo&&!under(r.tr))w.push(`${T} is ${d1(r.tr)}, below ${goal.lo}.`);
   if(maxDay<Infinity&&r.day>maxDay+.5)w.push(`This is ${mg(r.day)} a day. Starting doses in obesity typically stay at or under ${mg(maxDay)}.`);
   const n=swap&&!m?[`The current dose has an AUC at goal, but a trough of ${d1(now.tr)}. This one reaches 15 to 20 for meningitis.`]:[];
+  if(under(r.tr)&&!level)n.unshift(`${T} is ${d1(r.tr)}, just under the goal of ${goal.lo} to ${goal.hi}.`);
   if(r.tau>24&&!level)n.push('The AUC for an interval over 24 hours is a daily average. The first 24 hours run higher.');
   if(tr>15&&tr<=20&&!level)(men?n:n).unshift(`${T} is ${d1(r.tr)}.${men?' This is the meningitis goal. AKI risk rises above 15.':' AKI risk rises above 15.'}`);
   if(!ped&&wtOff(r.mg/kg)&&!level)(m?w:n).unshift(`This is ${d1(r.mg/kg)} mg/kg per dose, outside the preferred 10 to 20.`);
   if(!level&&kg&&!doable(r.mg,kg,ped?'ped':'adult'))w.unshift(`${d1(r.mg/kg)} mg/kg per dose is ${r.mg/kg<10?'lower':'higher'} than this guideline's ${ped?'tables go':'doses go'}. Check the numbers.`);
-  return{t,adj,r,n,w:level?[]:w,mine:!!m,kept:!m&&!!cur,level,fits,plan,goal};
+  return{t,adj,r,n,w:level?[]:w,mine:!!m,kept:!m&&!!cur,level,fits:any,near:nearly(r),plan,goal};
 }
 /* the steps every regimen shares */
 /* children: how the interval was reached */
@@ -151,7 +157,7 @@ const pedTau=(p,ch,r=ch.r,c=ch.plan)=>row('Interval',`q${r.tau}h`,ch.kept?'':`${
   ch.mine?'Your choice':ch.kept?'The current dose, kept because its AUC is at goal':r.tau===c.now?'The current interval, with the daily dose changed in proportion to the AUC':r.tau===c.pref?'The standard interval closest to the calculated one':`${c.now?'The current interval':'The interval closest to that'} has no dose that meets both goals within 22.5 mg/kg. This one comes closest, with the trough nearest to 10`);
 const regMath=(p,ch,kg,r=ch.r)=>[
   ...(ch.goal.t?[row('Trough goal',ch.goal.t,'',ch.goal.n)]:[]),
-  ch.plan?pedTau(p,ch):row('Interval',`q${r.tau}h`,'',ch.mine?'Your choice':ch.kept?'The current dose, kept because its AUC is at goal':`AUC of 400 to 600 and trough of ${ch.goal.lo} to ${ch.goal.hi}, then a dose worth ordering, then q8h, q12h or q24h, then the trough closest to ${ch.goal.plo} to ${ch.goal.phi}, then 10 to 20 mg/kg`),
+  ch.plan?pedTau(p,ch):row('Interval',`q${r.tau}h`,'',ch.mine?'Your choice':ch.kept?'The current dose, kept because its AUC is at goal':ch.near?`No dose has an AUC of 400 to 600 and a trough of ${ch.goal.lo} to ${ch.goal.hi}, so this is the best with a trough up to 1 under it`:`AUC of 400 to 600 and trough of ${ch.goal.lo} to ${ch.goal.hi}, then a dose worth ordering, then q8h, q12h or q24h, then the trough closest to ${ch.goal.plo} to ${ch.goal.phi}, then 10 to 20 mg/kg`),
   row('Dose for an AUC of 500',mg(p.tdd*r.tau/24),`${fr('daily dose × '+TAU,'24')} = ${fr(`${num(p.tdd)} × ${r.tau}`,'24')}`,`Using ${mg(r.mg)}${kg?`, ${d1(r.mg/kg)} mg/kg`:''}, over ${hr(r.t)}`),
   row('AUC of the chosen regimen',num(r.auc),`${fr('dose given per day','Cl')} = ${fr(num(r.day),d2(p.cl))}`),
   ...(r.from?[row('Peak and trough on this dose',`${d1(r.pk)} and ${d1(r.tr)}`,'',r.from==='Measured'?'The true peak and trough above':'From the trough and the k above')]:[
