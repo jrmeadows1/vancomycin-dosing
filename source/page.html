@@ -113,6 +113,7 @@ button{min-height:44px;padding:6px 14px;border:0;border-radius:10px;background:v
 .in span{position:absolute;right:10px;top:0;line-height:48px;font-size:14px;color:var(--mute);pointer-events:none}
 .f .err{display:block;font-size:14px;line-height:1.3;color:var(--bad);font-weight:500;margin-top:3px}
 .unit{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:5px}
+.row .err{grid-column:1/-1}
 .hint{font-size:14px;line-height:1.35;color:var(--mute)}
 fieldset{border:0;margin:0;padding:0}
 .seg{display:flex;background:var(--field);border-radius:11px;padding:2px}
@@ -185,7 +186,7 @@ fieldset{border:0;margin:0;padding:0}
 .math summary::after{content:"";position:absolute;right:7px;top:4px;width:9px;height:9px;border:solid var(--act);border-width:0 2.4px 2.4px 0;transform:rotate(45deg)}
 .more{border-top:1px solid var(--line);padding-top:12px}.more summary b{font-size:16px;font-weight:550;color:var(--act)}
 .math[open] summary::after{transform:rotate(225deg);top:9px}
-@media (min-width:860px){.task{display:grid;grid-template-columns:minmax(0,410px) minmax(0,1fr);gap:14px;align-items:start}.out{padding-left:0;padding-top:2px}}
+@media (min-width:860px){#ans button.go{display:none}.task{display:grid;grid-template-columns:minmax(0,410px) minmax(0,1fr);gap:14px;align-items:start}.out{padding-left:0;padding-top:2px}}
 </style>
 <main id="tasks"></main>
 <!--UPDATE--><div id="undo" role="status" hidden><span>Entries cleared</span><button type="button">Undo</button></div>
@@ -207,9 +208,9 @@ dialog ul{padding-left:20px;display:grid;gap:7px;list-style:disc}
   <h3>How doses are chosen</h3>
   <ul>
     <li><b>Suggested regimen:</b> the app finds the doses with an AUC of 400 to 600 at q6h, q8h, q12h, q18h, q24h and q36h. It keeps those with a trough of 10 to 20 mcg/mL if there are any. It then prefers a dose worth ordering (7.5 to 30 mg/kg), then q8h, q12h and q24h ahead of q6h, q18h and q36h, then the trough closest to 10 to 15, then a maintenance dose of 10 to 20 mg/kg actual weight. On Steady state, ties go to the current interval. Other ties go to the AUC closest to 500.</li>
-    <li><b>Meningitis:</b> choosing it on Start, First dose or Steady state moves the trough goal to 15 to 20 mcg/mL, which the guideline suggests for meningitis, with the same AUC goal of 400 to 600.</li>
-    <li><b>Levels before steady state:</b> Steady state asks for the dose number. For the 2nd to 6th, it also asks for the load, adds up the doses given, and finds the clearance that fits. It assumes the doses were on time and the first one after the load came one interval later. AUC, peak and trough are what the current dose reaches at steady state. From the 7th dose it assumes steady state.</li>
-    <li><b>Children:</b> First dose and Steady state follow the UK HealthCare method instead. The daily dose for an AUC of 500 is divided at the current interval, or after one dose at the interval closest to ln(40 / 10) / k + infusion time. The dose must have an AUC of 400 to 600 and meet the trough goal for the infection: 15 to 20 for CNS, 10 to 20 for bone, joint and MRSA lung, 7 or higher for others. If it can't, the app uses an interval that does, with the trough closest to 10. If no interval does, it keeps the first interval and the AUC goal. The list shows one dose for each interval.</li>
+    <li><b>Meningitis:</b> choosing it on Start, First dose or Steady state moves the trough goal to 15 to 20 mcg/mL, which the guideline suggests for meningitis, with the same AUC goal of 400 to 600. A current dose with its AUC at goal but its trough outside 15 to 20 is changed if another dose reaches both.</li>
+    <li><b>Levels before steady state:</b> Steady state asks for the dose number. For the 2nd to 6th, it also asks for the load, adds up the doses given, and finds the clearance that fits. After a load it asks how long it was until the next dose, because that gap is often shorter or longer than one interval. It assumes the other doses were on time. AUC, peak and trough are what the current dose reaches at steady state. From the 7th dose it assumes steady state.</li>
+    <li><b>Children:</b> First dose and Steady state follow the UK HealthCare method instead. The daily dose for an AUC of 500 is divided at the current interval, or after one dose at the interval closest to ln(40 / 10) / k + infusion time. The dose must have an AUC of 400 to 600 and meet the trough goal for the infection: 15 to 20 for CNS, 10 to 20 for bone, joint and MRSA lung, 7 or higher for others. If it can't within 22.5 mg/kg per dose, the app uses an interval that can, with the trough closest to 10. If no interval does, it keeps the first interval and the AUC goal. The list shows one dose for each interval.</li>
     <li><b>Dose list:</b> ranks every dose with an AUC of 400 to 600 and a trough of 10 to 20 by the rules above, across all intervals, and shows the best 5 in order, for adults. If none meets both, it shows the closest one and says so. You can still set any other dose with the controls under the list.</li>
     <li><b>Rounding:</b> adult doses go to the nearest 250 mg.</li>
     <li><b>Peak and trough:</b> predictions account for the infusion time. The UK HealthCare guidelines do that for children, but treat adult doses as a bolus, which reads about 5 to 10% higher. The dose a patient is already on shows the measured values.</li>
@@ -222,8 +223,8 @@ dialog ul{padding-left:20px;display:grid;gap:7px;list-style:disc}
     <li><b>Unusual k:</b> the app warns when measured k is more than twice, or less than half, what CrCl predicts. It gives no dose when the levels work out to a half-life or Vd that isn't possible.</li>
     <li><b>Daily dose:</b> no limit, except that with a BMI of 30 or more the app keeps starting doses on the Start tab at or under 4,500 mg a day, as the guideline advises. Doses from measured levels are not limited. Above 4,500 mg a day elsewhere, it shows a warning.</li>
     <li><b>Doses worth ordering:</b> the list leaves out doses under 7.5 mg/kg or over 30 mg/kg, which are outside this guideline's usual doses, unless nothing else fits. In children the limits are the tables' own, up to 22.5 mg/kg per dose.</li>
-    <li><b>Your own CrCl:</b> the Start tab takes a CrCl you enter, and uses it instead of Cockcroft-Gault or Salazar-Corcoran.</li>
-    <li><b>Loading dose:</b> shown as one number, 25 mg/kg rounded to 250 mg (20 to 25 mg/kg in obesity, AKI and CRRT). The range is in the math.</li>
+    <li><b>Your own CrCl:</b> the Start tab takes a CrCl you enter, and uses it instead of Cockcroft-Gault or Salazar-Corcoran. Age, sex and creatinine aren't needed then.</li>
+    <li><b>Loading dose:</b> shown as one number, 25 mg/kg rounded to 250 mg (20 to 25 mg/kg is the range in obesity and CRRT, 25 to 30 otherwise). The range is in the math.</li>
     <li><b>Dialysis:</b> entering the level before dialysis shows whether to give the scheduled dose. Under 15 is the usual trigger, 15 to 20 is your judgment, above 20 hold and recheck. The guideline has no equation for a partial re-dose.</li>
     <li><b>Loading range:</b> without obesity, 25 to 30 mg/kg is also held to 1,500 mg up to 60 kg.</li>
     <li><b>Obesity:</b> maintenance doses use the same 0.7 L/kg and creatinine-based clearance as everyone else, with starting doses held to 4,500 mg a day. The clearance equation the 2020 national guideline cites for obesity (Crass 2018) usually gives a lower dose, more so above a BMI of 40. Studies disagree on which is closer. The First dose tab replaces both with the patient's measured k and Vd.</li>
@@ -238,7 +239,7 @@ dialog ul{padding-left:20px;display:grid;gap:7px;list-style:disc}
   </ul>
   <h3>Your entries</h3>
   <p>They stay in this browser tab and go nowhere. There is no place for a name or record number. "New patient" clears everything, with an Undo for 10 seconds or until you type. Only your choice of in or cm is remembered.</p>
-<!--SHARE-->  <p style="margin-top:14px;color:var(--mute)">Version 2.1</p>
+<!--SHARE-->  <p style="margin-top:14px;color:var(--mute)">Version 2.2</p>
 </div></dialog>
 
 <script>

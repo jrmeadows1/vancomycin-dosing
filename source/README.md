@@ -25,9 +25,9 @@ If the icon changes, run `node icons.js` before `build.py`.
 These were chosen on purpose, and the tests expect them.
 
 - AUC 400 to 600 first, then a trough of 10 to 20 (15 to 20 for meningitis), then a dose of 7.5 to 30 mg/kg, then q8h, q12h or q24h over q6h, q18h or q36h, then the trough closest to 10 to 15 (15 to 20 for meningitis), then 10 to 20 mg/kg.
-- Children on First dose and Steady state use `pedRegimens`, the guideline's own method: the daily dose for an AUC of 500 at the current interval, or the one nearest to ln(40 / 10) / k + t. Trough goals: CNS 15 to 20, bone, joint and MRSA lung 10 to 20, others 7 or higher. One dose per interval. The adult ranking above doesn't apply to them.
+- Children on First dose and Steady state use `pedRegimens`, the guideline's own method: the daily dose for an AUC of 500 at the current interval, or the one nearest to ln(40 / 10) / k + t. Trough goals: CNS 15 to 20, bone, joint and MRSA lung 10 to 20, others 7 or higher. Among doses that meet the goals, one within 22.5 mg/kg goes first. One dose per interval. The adult ranking above doesn't apply to them.
 - No dose over 2,500 mg. Starting doses on Start are held to 4,500 mg a day at a BMI of 30 or more (`maxDay`); elsewhere the daily dose is only warned about above 4,500 mg.
-- `early` and `earlyTrough` handle levels before steady state: they add up the doses given and solve for the one k that fits. `regimens` is unchanged by this.
+- `early` and `earlyTrough` handle levels before steady state: they add up the doses given, using the real time from the load to the next dose (`gapL`), and solve for the one k that fits. `regimens` is unchanged by this.
 - CrCl is held at 120 mL/min when estimating k. At 30 or below, dose by level.
 - Infusions run 1 hour up to 1,000 mg, 1.5 hours for 1,250 mg, 2 hours for 1,500 to 2,000 mg, then 1 hour per 1,000 mg.
 - Peaks and troughs use the infusion equation for everyone.

@@ -44,15 +44,16 @@ function regimens({k,vd,kg,step=250,keep,men,maxDay=Infinity}){
    The interval is the current one when there is one (tau), otherwise the one nearest to ln(40 / 10) / k + t.
    One dose for each interval: if any reaches the trough goal (lo to hi), the one with the AUC closest to 500. If none does, the one
    whose trough comes closest. Doses in the trough goal come first, then the method's own interval, then the trough closest to 10.
+   Among doses in the trough goal, one within the tables' 22.5 mg/kg per dose goes ahead of a larger one.
    The guideline's 16-year-old on 1,500 mg q8h: no dose reaches 10, so the interval stays and the dose becomes 1,250 mg. */
 const nearTau=x=>TAUS.reduce((a,b)=>Math.abs(b-x)<=Math.abs(a-x)?b:a);
-function pedRegimens({k,vd,step,tau,lo,hi}){
-  const cl=k*vd,max=down(CAP,step),at=(d,x)=>predict(d,x,autoInf(d),k,vd),calcT=t=>L(40/10)/k+t,far=t=>inGoal(t,lo,hi)?0:Math.min(Math.abs(t-lo),Math.abs(t-hi)),miss=r=>Math.abs(r.auc-GOAL);
+function pedRegimens({k,vd,step,tau,lo,hi,kg}){
+  const cl=k*vd,max=down(CAP,step),at=(d,x)=>predict(d,x,autoInf(d),k,vd),calcT=t=>L(40/10)/k+t,far=t=>inGoal(t,lo,hi)?0:Math.min(Math.abs(t-lo),Math.abs(t-hi)),miss=r=>Math.abs(r.auc-GOAL),big=r=>!far(r.tr)&&!doable(r.mg,kg,'ped');
   const calc=calcT(autoInf(Math.min(max,near(GOAL*cl*nearTau(calcT(1))/24,step)))),pref=tau||nearTau(calc),out=[];
   for(const x of TAUS){const u=cl*x/24,a=[];for(let d=Math.max(step,Math.ceil(400*u/step-1e-9)*step);d<=Math.min(max,600*u+1e-9);d+=step)a.push(at(d,x));
-    if(a.length)out.push(a.sort((p,q)=>far(p.tr)-far(q.tr)||miss(p)-miss(q))[0])}
+    if(a.length)out.push(a.sort((p,q)=>far(p.tr)-far(q.tr)||big(p)-big(q)||miss(p)-miss(q))[0])}
   const hit=out.length;if(!hit)for(const x of TAUS)out.push(at(Math.min(max,Math.max(step,near(GOAL*cl*x/24,step))),x));
-  out.sort((p,q)=>hit?!!far(p.tr)-!!far(q.tr)||(q.tau===pref)-(p.tau===pref)||far(p.tr)-far(q.tr)||Math.abs(p.tr-10)-Math.abs(q.tr-10):miss(p)-miss(q));
+  out.sort((p,q)=>hit?!!far(p.tr)-!!far(q.tr)||big(p)-big(q)||(q.tau===pref)-(p.tau===pref)||far(p.tr)-far(q.tr)||Math.abs(p.tr-10)-Math.abs(q.tr-10):miss(p)-miss(q));
   out.best=out[0];out.calc=calc;out.pref=pref;return out;
 }
 function loading(kg,lo,hi,bands){
@@ -72,8 +73,9 @@ function steady({mg,tau,inf,c1,c2,after,gap,toTr}){
   const day=mg*24/tau,auc=day/(k*vd);return{k,half:.693/k,cmax,ctr,vd,cl:k*vd,day,auc,tdd:day/auc*GOAL};
 }
 /* levels drawn before steady state: add up every dose given so far. The first dose can be a load.
-   Dose n started at hour 0, and the ones before it one interval apart. level() is mcg/mL for a Vd of 1 L */
-const given=({mg,tau,inf,load,n})=>Array.from({length:n},(_,j)=>({t0:(j-n+1)*tau,mg:j||!load?mg:load,inf:j||!load?inf:autoInf(load)}));
+   Dose n started at hour 0, and the ones before it one interval apart, except that the dose after a load came "gapL" hours after it.
+   level() is mcg/mL for a Vd of 1 L */
+const given=({mg,tau,inf,load,n,gapL=tau})=>Array.from({length:n},(_,j)=>({t0:j||!load?(j-n+1)*tau:(2-n)*tau-gapL,mg:j||!load?mg:load,inf:j||!load?inf:autoInf(load)}));
 const level=(k,T,ds)=>ds.reduce((s,d)=>{const x=T-d.t0;return x<=0?s:s+d.mg/d.inf/k*(x<d.inf?1-E(-k*x):(1-E(-k*d.inf))*E(-k*(x-d.inf)))},0);
 /* find the k where f, which rises with k, reaches the target. null when it can't */
 const solve=(f,x)=>{let lo=5e-4,hi=1.5;if(f(lo)>x||f(hi)<x)return null;for(let i=0;i<70;i++){const m=(lo+hi)/2;f(m)<x?lo=m:hi=m}return(lo+hi)/2};
